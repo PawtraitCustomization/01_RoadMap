@@ -1,0 +1,16 @@
+{
+    "name": "smart-reception-console",
+    "appid": "",
+    "description": "Intelligent Reception Dispatch and Route Console",
+    "versionName": "1.0.0",
+    "versionCode": "100",
+    "transformPx": false,
+    "mp-weixin": {
+        "appid": "",
+        "setting": {
+            "urlCheck": false
+        },
+        "usingComponents": true
+    },
+    "vueVersion": "3"
+}

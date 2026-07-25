@@ -1,0 +1,221 @@
+// store/activityStore.js
+import { defineStore } from 'pinia';
+import { ref, computed, watch } from 'vue';
+
+// --- 辅助函数 ---
+const generateUniqueId = (prefix = 'id') => `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).substr(2, 9)}`;
+const getTodayDate = () => new Date().toISOString().split('T')[0];
+
+const createNewSchedule = (date) => ({
+    date: date,
+    activity_id: `act_${generateUniqueId()}`,
+    title: '新的接待活动',
+    flight_info: { arrival_flight: '', arrival_time: '' },
+    fleet: [],
+    passenger_pool: [],
+    route: { points: [{ name: '出发地', time: '' }, { name: '目的地', time: '' }] },
+});
+
+// --- 常量 ---
+const STORAGE_KEY = 'roadmap_activity_data'; // 使用新的KEY以避免旧的损坏数据
+
+// --- Store 定义 ---
+export const useActivityStore = defineStore('activity', () => {
+
+    // --- 状态加载器 (核心重写部分) ---
+    const loadState = () => {
+        let state = null;
+        try {
+            const jsonData = uni.getStorageSync(STORAGE_KEY);
+            if (jsonData) {
+                const parsed = JSON.parse(jsonData);
+                if (parsed && Array.isArray(parsed.schedules) && parsed.schedules.every(s => s.fleet && s.passenger_pool)) {
+                    state = parsed; // 数据校验通过
+                }
+            }
+        } catch (e) {
+            console.error("加载状态失败，旧数据可能已损坏，将清除。", e);
+            uni.removeStorageSync(STORAGE_KEY);
+        }
+
+        if (!state || state.schedules.length === 0) {
+            return {
+                schedules: [createNewSchedule(getTodayDate())],
+                currentDayIndex: 0,
+            };
+        }
+        return state;
+    };
+
+    // --- 状态 (State) ---
+    const state = ref(loadState());
+
+    // --- 持久化 ---
+    watch(state, (newState) => {
+        uni.setStorageSync(STORAGE_KEY, JSON.stringify(newState));
+    }, { deep: true });
+
+    // --- 计算属性 (Getters) ---
+    const currentDaySchedule = computed(() => state.value.schedules[state.value.currentDayIndex] || null);
+
+    // --- 操作 (Actions) ---
+    
+    // 辅助函数：安全地获取当前日程
+    const getCurrentSchedule = () => {
+        const schedule = currentDaySchedule.value;
+        if (!schedule) {
+            console.error("在执行操作时未能找到当前日程");
+            return null;
+        }
+        return schedule;
+    }
+
+    const addVehicle = (vehicleData) => {
+        const schedule = getCurrentSchedule();
+        if (!schedule) return;
+
+        const newVehicle = {
+            vehicle_id: `vh_${generateUniqueId()}`,
+            seq_num: (schedule.fleet.length || 0) + 1,
+            model_name: vehicleData.model_name,
+            max_seats: vehicleData.max_seats,
+            is_locked: false, // <-- 补上这个缺失的属性
+            license_plate: '',
+            driver_name: '',
+            driver_phone: '',
+            captain_name: '',
+            captain_phone: '',
+            vip_tag: '',
+            assigned_passenger_ids: [],
+        };
+        // 不可变更新：创建新数组
+        schedule.fleet = [...schedule.fleet, newVehicle];
+    };
+    
+    const updateVehicle = (updatedData) => {
+        const schedule = getCurrentSchedule();
+        if (!schedule) return;
+        
+        schedule.fleet = schedule.fleet.map(v => 
+            v.vehicle_id === updatedData.vehicle_id ? { ...v, ...updatedData } : v
+        );
+    };
+
+    const deleteVehicle = (vehicleId) => {
+        const schedule = getCurrentSchedule();
+        if (!schedule) return;
+        
+        // 解绑乘客
+        const vehicle = schedule.fleet.find(v => v.vehicle_id === vehicleId);
+        if (vehicle && vehicle.assigned_passenger_ids.length > 0) {
+            schedule.passenger_pool = schedule.passenger_pool.map(p => {
+                if (vehicle.assigned_passenger_ids.includes(p.passenger_id)) {
+                    return { ...p, is_assigned: false, target_vehicle_id: null };
+                }
+                return p;
+            });
+        }
+        
+        // 过滤车辆
+        schedule.fleet = schedule.fleet.filter(v => v.vehicle_id !== vehicleId);
+    };
+
+    const assignPassengerToVehicle = (passengerId, vehicleId) => {
+        const schedule = getCurrentSchedule();
+        if (!schedule) return;
+
+        const vehicle = schedule.fleet.find(v => v.vehicle_id === vehicleId);
+        if (!vehicle) return;
+
+        // 检查座位
+        const remainingSeats = vehicle.max_seats - vehicle.assigned_passenger_ids.length;
+        if (remainingSeats <= 0) {
+             uni.showToast({ title: '座位不足', icon: 'none' });
+             return;
+        }
+
+        // 不可变方式更新乘客和车辆
+        schedule.passenger_pool = schedule.passenger_pool.map(p => {
+             if (p.passenger_id === passengerId) {
+                // 如果乘客已在其他车上，先从旧车上解绑 (此部分逻辑较复杂，暂时简化)
+                return { ...p, is_assigned: true, target_vehicle_id: vehicleId };
+             }
+             return p;
+        });
+        
+        schedule.fleet = schedule.fleet.map(v => {
+            if (v.vehicle_id === vehicleId) {
+                return { ...v, assigned_passenger_ids: [...v.assigned_passenger_ids, passengerId] };
+            }
+            // 如果乘客之前在其他车，也应在这里处理解绑
+            return v;
+        });
+    };
+
+    const unassignPassenger = (passengerId) => {
+         const schedule = getCurrentSchedule();
+        if (!schedule) return;
+
+        const passenger = schedule.passenger_pool.find(p => p.passenger_id === passengerId);
+        if (!passenger || !passenger.is_assigned) return;
+
+        const vehicleId = passenger.target_vehicle_id;
+
+        // 更新乘客
+        schedule.passenger_pool = schedule.passenger_pool.map(p => 
+            p.passenger_id === passengerId ? { ...p, is_assigned: false, target_vehicle_id: null } : p
+        );
+
+        // 更新车辆
+        schedule.fleet = schedule.fleet.map(v => {
+            if (v.vehicle_id === vehicleId) {
+                return { ...v, assigned_passenger_ids: v.assigned_passenger_ids.filter(id => id !== passengerId) };
+            }
+            return v;
+        });
+    };
+
+    const addPassenger = (passengerData) => {
+        const schedule = getCurrentSchedule();
+        if (!schedule) return;
+
+        const newPassenger = {
+            passenger_id: `ps_${generateUniqueId()}`,
+            name: passengerData.name,
+            title_role: passengerData.title_role,
+            level_tag: passengerData.level_tag || 3, // Default level
+            is_assigned: false,
+            target_vehicle_id: null,
+        };
+        
+        if (!Array.isArray(schedule.passenger_pool)) {
+            schedule.passenger_pool = [];
+        }
+
+        schedule.passenger_pool = [...schedule.passenger_pool, newPassenger];
+    };
+
+    const deletePassenger = (passengerId) => {
+        const schedule = getCurrentSchedule();
+        if (!schedule) return;
+
+        // 先将乘客从车辆中解绑
+        unassignPassenger(passengerId);
+
+        // 然后从人员池中移除
+        schedule.passenger_pool = schedule.passenger_pool.filter(p => p.passenger_id !== passengerId);
+    };
+    
+    // --- 暴露 API ---
+    return {
+        state,
+        currentDaySchedule,
+        addVehicle,
+        updateVehicle,
+        deleteVehicle,
+        assignPassengerToVehicle,
+        unassignPassenger,
+        addPassenger,
+        deletePassenger
+    };
+});

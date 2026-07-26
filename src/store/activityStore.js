@@ -57,8 +57,47 @@ export const useActivityStore = defineStore('activity', () => {
 
     // --- 计算属性 (Getters) ---
     const currentDaySchedule = computed(() => state.value.schedules[state.value.currentDayIndex] || null);
+    const currentDayIndex = computed(() => state.value.currentDayIndex);
+    const currentDayNumber = computed(() => state.value.currentDayIndex + 1);
 
     // --- 操作 (Actions) ---
+
+    // 辅助函数：按日期排序
+    const sortSchedules = () => {
+        state.value.schedules.sort((a, b) => new Date(a.date) - new Date(b.date));
+    };
+
+    const findOrCreateScheduleByDate = (date) => {
+        sortSchedules();
+        const existingIndex = state.value.schedules.findIndex(s => s.date === date);
+        if (existingIndex !== -1) {
+            state.value.currentDayIndex = existingIndex;
+        } else {
+            const newSchedule = createNewSchedule(date);
+            state.value.schedules.push(newSchedule);
+            sortSchedules(); // 重新排序以确定新日程的正确位置
+            state.value.currentDayIndex = state.value.schedules.findIndex(s => s.date === date);
+        }
+    };
+    
+    const goToNextDay = () => {
+        if (state.value.currentDayIndex < state.value.schedules.length - 1) {
+            state.value.currentDayIndex++;
+        } else {
+            // 如果已经是最后一天，则创建新的一天
+            const lastDate = new Date(state.value.schedules[state.value.schedules.length - 1].date);
+            lastDate.setDate(lastDate.getDate() + 1);
+            const newDate = lastDate.toISOString().split('T')[0];
+            findOrCreateScheduleByDate(newDate);
+        }
+    };
+
+    const goToPrevDay = () => {
+        if (state.value.currentDayIndex > 0) {
+            state.value.currentDayIndex--;
+        }
+    };
+
     
     // 辅助函数：安全地获取当前日程
     const getCurrentSchedule = () => {
@@ -240,6 +279,11 @@ export const useActivityStore = defineStore('activity', () => {
     return {
         state,
         currentDaySchedule,
+        currentDayIndex,
+        currentDayNumber, // 暴露天数
+        goToNextDay,      // 暴露"后一天"
+        goToPrevDay,      // 暴露"前一天"
+        findOrCreateScheduleByDate, // 暴露日期选择逻辑
         addVehicle,
         updateVehicle,
         deleteVehicle,

@@ -7,26 +7,6 @@
       <text class="label">活动名称</text>
       <input class="input-field" v-model="schedule.title" placeholder="请输入活动主题" @blur="handleTitleBlur" />
     </view>
-
-    <view class="form-item">
-      <text class="label">航班</text>
-      <input class="input-field" v-model="schedule.flight_info.arrival_flight" placeholder="例如：CA1234" />
-    </view>
-
-    <view class="form-item">
-      <text class="label">抵离机场时间</text>
-      <picker mode="time" :value="schedule.flight_info.arrival_time" @change="onTimeChange">
-        <view class="picker-placeholder">{{ schedule.flight_info.arrival_time || '请选择时间' }}</view>
-      </picker>
-    </view>
-
-    <view class="form-item calculated-time-item" v-if="firstLegDepartureTime">
-      <text class="label calculated-label">预计出发时间</text>
-      <view class="calculated-time-display">
-        <text class="time-text">{{ firstLegDepartureTime }}</text>
-        <text class="buffer-notice"> (预设20分钟办手续)</text>
-      </view>
-    </view>
   </view>
 </template>
 
@@ -36,10 +16,6 @@ import { useActivityStore } from '../../../store/activityStore.js';
 
 const activityStore = useActivityStore();
 const schedule = computed(() => activityStore.currentDaySchedule);
-
-const onTimeChange = (e) => {
-  schedule.value.flight_info.arrival_time = e.detail.value;
-};
 
 const handleTitleBlur = async () => {
   const currentTitle = schedule.value.title;
@@ -72,28 +48,6 @@ const handleTitleBlur = async () => {
     }
   }
 };
-
-const firstLegDepartureTime = computed(() => {
-  if (!schedule.value) return '';
-  const arrivalTime = schedule.value.flight_info.arrival_time;
-  const arrivalDate = schedule.value.date;
-  if (!arrivalTime || !arrivalDate) return '';
-
-  try {
-    const [hours, minutes] = arrivalTime.split(':');
-    const fullArrivalDate = new Date(`${arrivalDate}T${hours}:${minutes}:00`);
-    
-    const departureDate = new Date(fullArrivalDate.getTime() + 20 * 60 * 1000);
-
-    const depHours = departureDate.getHours().toString().padStart(2, '0');
-    const depMinutes = departureDate.getMinutes().toString().padStart(2, '0');
-
-    return `${depHours}:${depMinutes}`;
-  } catch (e) {
-    console.error("时间格式化失败: ", e);
-    return '时间计算错误';
-  }
-});
 </script>
 
 <style scoped>
@@ -118,7 +72,7 @@ const firstLegDepartureTime = computed(() => {
   font-size: 14px;
   color: #606266;
 }
-.input-field, .picker-placeholder {
+.input-field {
   flex: 1;
   font-size: 14px;
   border: 1px solid #dcdfe6;
@@ -126,23 +80,4 @@ const firstLegDepartureTime = computed(() => {
   padding: 5px 10px;
   background-color: #fff;
 }
-.calculated-time-item {
-  background-color: #f0f9eb;
-  border-left: 3px solid #67c23a;
-  padding: 8px 12px;
-  border-radius: 4px;
-}
-.calculated-label {
-  font-weight: bold;
-}
-.calculated-time-display .time-text {
-  font-weight: bold;
-  color: #333;
-}
-.buffer-notice {
-  font-size: 12px;
-  color: #909399;
-  margin-left: 8px;
-}
 </style>
-

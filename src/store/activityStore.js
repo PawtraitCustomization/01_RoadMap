@@ -205,6 +205,36 @@ export const useActivityStore = defineStore('activity', () => {
         // 然后从人员池中移除
         schedule.passenger_pool = schedule.passenger_pool.filter(p => p.passenger_id !== passengerId);
     };
+
+    const addRoutePoint = () => {
+        const schedule = getCurrentSchedule();
+        if (!schedule) return;
+        if (!schedule.route) {
+            schedule.route = { points: [] };
+        }
+        // 在倒数第二个位置插入
+        const insertionIndex = schedule.route.points.length - 1;
+        schedule.route.points.splice(insertionIndex, 0, { name: '新的途经点', time: '' });
+    };
+
+    const removeRoutePoint = (index) => {
+        const schedule = getCurrentSchedule();
+        if (!schedule || !schedule.route || !schedule.route.points) return;
+        // 防止删除起点或终点
+        if (index > 0 && index < schedule.route.points.length - 1) {
+            schedule.route.points.splice(index, 1);
+        }
+    };
+
+    const updateRoutePoint = (index, updatedData) => {
+        const schedule = getCurrentSchedule();
+        if (!schedule || !schedule.route || !schedule.route.points) return;
+        if (schedule.route.points[index]) {
+            // 使用新对象确保响应性
+            schedule.route.points[index] = { ...schedule.route.points[index], ...updatedData };
+        }
+    };
+    
     
     // --- 暴露 API ---
     return {
@@ -216,6 +246,9 @@ export const useActivityStore = defineStore('activity', () => {
         assignPassengerToVehicle,
         unassignPassenger,
         addPassenger,
-        deletePassenger
+        deletePassenger,
+        addRoutePoint,
+        removeRoutePoint,
+        updateRoutePoint
     };
 });

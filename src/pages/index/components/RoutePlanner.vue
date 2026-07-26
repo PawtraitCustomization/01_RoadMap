@@ -1,7 +1,7 @@
 
 <template>
   <view class="planner-container">
-    <h3 class="section-title">路线时间推算</h3>
+    <view class="section-title">路线节点安排</view>
     <view class="timeline">
       <view class="timeline-item" v-for="(point, index) in schedule.route.points" :key="index">
         <view class="dot-container">
@@ -16,8 +16,12 @@
               v-model="point.name" 
               placeholder="输入地点"
             />
-            <!-- 使用原生 picker 替换 uni-datetime-picker -->
-            <picker mode="time" :value="point.time" @change="onTimeChange($event, index)">
+            <picker
+              mode="time"
+              :value="point.time"
+              :data-index="index"
+              @change="onTimeChange"
+            >
               <view class="time-picker route-input-base">
                 <text v-if="point.time" class="time-text">{{ point.time }}</text>
                 <text v-else class="placeholder-text">选择时间</text>
@@ -28,22 +32,18 @@
               @click="activityStore.removeRoutePoint(index)" 
               class="remove-btn">-</button>
           </view>
-          <view v-if="index < schedule.route.points.length - 1">
-            <text v-if="point.duration" class="duration-text">车程: {{ point.duration }}</text>
-          </view>
         </view>
       </view>
     </view>
 
     <button class="action-button" @click="activityStore.addRoutePoint">+ 添加临时途经点</button>
-    <button class="calc-btn" @click="calculateRoute">开始推算行车时间与里程</button>
   </view>
 </template>
 
 <script setup>
 import { storeToRefs } from 'pinia';
 import { useActivityStore } from '../../../store/activityStore.js';
-import { fetchRouteData } from '../../../common/mapService.js';
+
 
 const activityStore = useActivityStore();
 const { currentDaySchedule: schedule } = storeToRefs(activityStore);
@@ -56,49 +56,15 @@ if (schedule.value && schedule.value.route && !schedule.value.route.points) {
   schedule.value.route.points = [];
 }
 
-// 新增：处理原生 picker 的 change 事件
-const onTimeChange = (event, index) => {
-  activityStore.updateRoutePoint(index, { time: event.detail.value });
+const onTimeChange = (event) => {
+  const index = Number(event.currentTarget?.dataset?.index);
+  const value = event.detail?.value;
+
+  if (Number.isNaN(index) || !value) return;
+  activityStore.updateRoutePoint(index, { time: value });
 };
 
-const calculateRoute = async () => {
-  const points = schedule.value.route.points;
-  if (!points || points.length < 2) {
-    uni.showToast({ title: '请至少输入两个地点', icon: 'none' });
-    return;
-  }
 
-  uni.showToast({ title: '开始后台计算路线...', icon: 'loading' });
-
-  try {
-    const pointNames = points.map(p => p.name).filter(name => name); // 过滤掉无效的地点名称
-    if (pointNames.length < 2) {
-        uni.showToast({ title: '有效的地点不足两个', icon: 'none' });
-        return;
-    }
-
-    const routeData = await fetchRouteData(pointNames);
-
-    routeData.forEach((segment, index) => {
-      if (segment.duration > 0) {
-        const durationInMinutes = Math.ceil(segment.duration / 60);
-        activityStore.updateRoutePoint(index, { duration: `${durationInMinutes}分钟` });
-      } else {
-        // API 计算失败的路段
-        activityStore.updateRoutePoint(index, { duration: '计算失败' });
-      }
-    });
-    
-    // 确保最后一个点没有耗时
-    activityStore.updateRoutePoint(points.length - 1, { duration: null });
-
-    uni.showToast({ title: '路线推算完成', icon: 'success' });
-
-  } catch (error) {
-    console.error('路线计算失败:', error);
-    uni.showToast({ title: error.message || '路线计算失败', icon: 'none' });
-  }
-};
 </script>
 
 <style scoped>
@@ -197,19 +163,6 @@ const calculateRoute = async () => {
   padding: 0;
   line-height: 1;
   flex-shrink: 0;
-}
-.duration-text {
-  font-size: 12px;
-  color: #909399;
-  margin-top: 4px;
-  padding-left: 2px;
-}
-.calc-btn {
-  margin-top: 10px;
-  width: 100%;
-  background-color: #C8102E;
-  color: white;
-  font-weight: bold;
 }
 .action-button {
   margin-top: 15px;

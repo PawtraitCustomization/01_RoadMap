@@ -245,6 +245,43 @@ export const useActivityStore = defineStore('activity', () => {
         schedule.passenger_pool = schedule.passenger_pool.filter(p => p.passenger_id !== passengerId);
     };
 
+    const findAndCopyConfigs = (sourceSchedule) => {
+        const schedule = getCurrentSchedule();
+        if (!schedule || !sourceSchedule) return;
+
+        const passengerIdMap = new Map();
+        const vehicleIdMap = new Map();
+
+        const copiedPassengers = (sourceSchedule.passenger_pool || []).map(passenger => {
+            const newPassengerId = `ps_${generateUniqueId()}`;
+            passengerIdMap.set(passenger.passenger_id, newPassengerId);
+
+            return {
+                ...passenger,
+                passenger_id: newPassengerId,
+            };
+        });
+
+        const copiedFleet = (sourceSchedule.fleet || []).map(vehicle => {
+            const newVehicleId = `vh_${generateUniqueId()}`;
+            vehicleIdMap.set(vehicle.vehicle_id, newVehicleId);
+
+            return {
+                ...vehicle,
+                vehicle_id: newVehicleId,
+                assigned_passenger_ids: (vehicle.assigned_passenger_ids || [])
+                    .map(passengerId => passengerIdMap.get(passengerId))
+                    .filter(Boolean),
+            };
+        });
+
+        schedule.fleet = copiedFleet;
+        schedule.passenger_pool = copiedPassengers.map(passenger => ({
+            ...passenger,
+            target_vehicle_id: passenger.target_vehicle_id ? vehicleIdMap.get(passenger.target_vehicle_id) || null : null,
+        }));
+    };
+
     const addRoutePoint = () => {
         const schedule = getCurrentSchedule();
         if (!schedule) return;
@@ -291,6 +328,7 @@ export const useActivityStore = defineStore('activity', () => {
         unassignPassenger,
         addPassenger,
         deletePassenger,
+        findAndCopyConfigs,
         addRoutePoint,
         removeRoutePoint,
         updateRoutePoint

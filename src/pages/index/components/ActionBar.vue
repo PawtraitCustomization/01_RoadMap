@@ -2,7 +2,7 @@
 <template>
   <view class="action-bar-container">
     <button class="action-btn" @click="handleNextDay">下一天</button>
-    <button class="action-btn primary" @click="handleGenerateSummary">生成总表</button>
+    <button class="action-btn primary" @click="handleGenerateSummary">生成当日安排</button>
   </view>
 </template>
 

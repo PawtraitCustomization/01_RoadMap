@@ -12,9 +12,6 @@
     <view class="card-wrapper">
       <FleetDispatch />
     </view>
-    <view class="card-wrapper">
-      <RoutePlanner />
-    </view>
 
 
     <ActionBar />
@@ -27,7 +24,6 @@ import ActionBar from './components/ActionBar.vue';
 import FlightForm from './components/FlightForm.vue';
 import PassengerPoolForm from './components/PassengerPoolForm.vue';
 import FleetDispatch from './components/FleetDispatch.vue';
-import RoutePlanner from './components/RoutePlanner.vue';
 </script>
 
 <style scoped>
@@ -48,4 +44,3 @@ import RoutePlanner from './components/RoutePlanner.vue';
 
 
 </style>
-

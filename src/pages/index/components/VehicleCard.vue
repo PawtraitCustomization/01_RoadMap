@@ -5,6 +5,7 @@
         <text class="seq-num">{{ vehicle.seq_num }}</text>
         <text>号车</text>
         <text v-if="vehicle.vip_tag" class="vip-tag">（{{ vehicle.vip_tag }}）</text>
+        <text class="group-tag">{{ fleetGroupText }}</text>
       </view>
       <view :class="['capacity-tag', capacityStatus.color]">
         {{ capacityStatus.text }}
@@ -83,6 +84,8 @@ const getPassengerName = (passengerId) => {
   return passenger ? passenger.name : '未知';
 };
 
+const fleetGroupText = computed(() => props.vehicle.fleet_group === 'independent' ? '工作车' : '主车队');
+
 const capacityStatus = computed(() => {
   if (props.vehicle.is_locked) {
     return { text: '已锁定', color: 'red' };
@@ -130,6 +133,14 @@ const capacityStatus = computed(() => {
 .vip-tag {
   font-size: 14px;
   color: #C8102E;
+}
+.group-tag {
+  padding: 2px 6px;
+  border-radius: 4px;
+  background-color: #FDF6EC;
+  color: #E6A23C;
+  font-size: 12px;
+  font-weight: normal;
 }
 .capacity-tag {
   padding: 3px 10px;

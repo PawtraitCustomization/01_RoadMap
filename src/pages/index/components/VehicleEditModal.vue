@@ -14,6 +14,18 @@
           </view>
 
           <view class="form-group">
+            <label class="form-label">车辆编组</label>
+            <picker
+              mode="selector"
+              :range="fleetGroupLabels"
+              :value="selectedFleetGroupIndex"
+              @change="handleFleetGroupChange"
+            >
+              <view class="form-input picker-value">{{ selectedFleetGroupLabel }}</view>
+            </picker>
+          </view>
+
+          <view class="form-group">
             <label class="form-label">车型与车牌</label>
             <input class="form-input" v-model="editableVehicle.model_name" placeholder="例如: 别克GL8" />
             <input class="form-input" v-model="editableVehicle.license_plate" placeholder="例如: 京A88888" />
@@ -42,7 +54,8 @@
 </template>
 
 <script setup>
-import { ref, watch, nextTick } from 'vue';
+import { computed, ref, watch } from 'vue';
+import { FLEET_GROUP_OPTIONS } from '../../../common/mockData.js';
 
 const props = defineProps({
   show: {
@@ -58,6 +71,15 @@ const props = defineProps({
 const emit = defineEmits(['close', 'update']);
 
 const editableVehicle = ref(null);
+const fleetGroupLabels = FLEET_GROUP_OPTIONS.map(option => option.label);
+
+const selectedFleetGroupIndex = computed(() => {
+  const currentValue = editableVehicle.value?.fleet_group || 'main_fleet';
+  const index = FLEET_GROUP_OPTIONS.findIndex(option => option.value === currentValue);
+  return index >= 0 ? index : 0;
+});
+
+const selectedFleetGroupLabel = computed(() => FLEET_GROUP_OPTIONS[selectedFleetGroupIndex.value]?.label || '主车队');
 
 watch(() => props.vehicle, (newVal) => {
   if (newVal) {
@@ -72,6 +94,12 @@ const handleSave = () => {
   if (editableVehicle.value) {
     emit('update', editableVehicle.value);
   }
+};
+
+const handleFleetGroupChange = (event) => {
+  if (!editableVehicle.value) return;
+  const index = Number(event.detail?.value || 0);
+  editableVehicle.value.fleet_group = FLEET_GROUP_OPTIONS[index]?.value || 'main_fleet';
 };
 </script>
 
@@ -89,9 +117,11 @@ const handleSave = () => {
 .modal-content {
   width: 90%;
   max-width: 400px;
+  height: 80vh;
   background-color: white;
   border-radius: 8px;
   padding: 20px;
+  box-sizing: border-box;
   display: flex;
   flex-direction: column;
   max-height: 80vh;
@@ -106,6 +136,7 @@ const handleSave = () => {
 
 .form-scroll-view {
   flex: 1;
+  height: 0;
   min-height: 0;
 }
 
@@ -113,6 +144,7 @@ const handleSave = () => {
   display: flex;
   flex-direction: column;
   gap: 18px;
+  padding-bottom: 12px;
 }
 
 .form-group {
@@ -144,8 +176,10 @@ const handleSave = () => {
 .seq-input { flex-basis: 60px; text-align: center; }
 .input-adornment { color: #303133; }
 .tag-input { flex: 1; }
+.picker-value { color: #303133; }
 
 .modal-actions {
+  flex-shrink: 0;
   display: flex;
   justify-content: space-between;
   gap: 15px;

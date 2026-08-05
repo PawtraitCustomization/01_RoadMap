@@ -9,12 +9,38 @@
 			}
 		},
 		{
+			"path": "pages/schedule/schedule",
+			"style": {
+				"navigationBarTitleText": "日程计划"
+			}
+		},
+		{
 			"path": "pages/summary/summary",
 			"style": {
 				"navigationBarTitleText": "乘车总表"
 			}
 		}
 	],
+	"tabBar": {
+		"color": "#303133",
+		"selectedColor": "#C8102E",
+		"backgroundColor": "#FFFFFF",
+		"borderStyle": "black",
+		"list": [
+			{
+				"pagePath": "pages/index/index",
+				"text": "活动调度"
+			},
+			{
+				"pagePath": "pages/schedule/schedule",
+				"text": "日程计划"
+			},
+			{
+				"pagePath": "pages/summary/summary",
+				"text": "乘车大表"
+			}
+		]
+	},
 	"globalStyle": {
 		"navigationBarTextStyle": "black",
 		"navigationBarTitleText": "智能接待调度控制台",

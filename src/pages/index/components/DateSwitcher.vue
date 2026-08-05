@@ -49,16 +49,6 @@ const findScheduleByDate = (date) => {
   return schedules.value.find((schedule) => schedule.date === date);
 };
 
-const createSchedule = (date) => ({
-  date,
-  activity_id: `act_${Date.now()}`,
-  title: '新的接待活动',
-  flight_info: { arrival_flight: '', arrival_time: '' },
-  fleet: [],
-  passenger_pool: [],
-  route: { points: [{ name: '出发地', time: '' }, { name: '目的地', time: '' }] },
-});
-
 const isScheduleEdited = (schedule) => {
   if (!schedule) return false;
 
@@ -70,7 +60,7 @@ const isScheduleEdited = (schedule) => {
     || schedule.flight_info?.terminal
   );
   const hasFleetOrPassengers = Boolean(schedule.fleet?.length || schedule.passenger_pool?.length);
-  const routePoints = schedule.route?.points || [];
+  const routePoints = schedule.main_route?.points || [];
   const hasCustomRoute = routePoints.some((point, index) => {
     const defaultName = index === 0 ? '出发地' : index === routePoints.length - 1 ? '目的地' : '新的途经点';
     return Boolean(
@@ -104,16 +94,8 @@ const getDisplayDayNumber = (date) => {
 
 const displayDayNumber = computed(() => getDisplayDayNumber(currentDate.value));
 
-const sortSchedules = () => {
-  activityStore.state.schedules.sort((a, b) => new Date(a.date) - new Date(b.date));
-};
-
 const switchToDate = (date) => {
-  if (!activityStore.state.schedules.some((schedule) => schedule.date === date)) {
-    activityStore.state.schedules.push(createSchedule(date));
-  }
-  sortSchedules();
-  activityStore.state.currentDayIndex = activityStore.state.schedules.findIndex((schedule) => schedule.date === date);
+  activityStore.findOrCreateScheduleByDate(date);
 };
 
 const handlePrevDay = () => {

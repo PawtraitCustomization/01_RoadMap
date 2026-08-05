@@ -5,6 +5,9 @@ import { ref, computed, watch } from 'vue';
 // --- 辅助函数 ---
 const generateUniqueId = (prefix = 'id') => `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).substr(2, 9)}`;
 const getTodayDate = () => new Date().toISOString().split('T')[0];
+const createDefaultRoute = () => ({
+    points: [{ name: '出发地', time: '' }, { name: '目的地', time: '' }],
+});
 
 const createNewSchedule = (date) => ({
     date: date,
@@ -13,8 +16,51 @@ const createNewSchedule = (date) => ({
     flight_info: { arrival_flight: '', arrival_time: '' },
     fleet: [],
     passenger_pool: [],
-    route: { points: [{ name: '出发地', time: '' }, { name: '目的地', time: '' }] },
+    main_route: createDefaultRoute(),
 });
+
+const normalizeRoute = (route) => {
+    if (!route || !Array.isArray(route.points) || route.points.length === 0) {
+        return createDefaultRoute();
+    }
+
+    return {
+        ...route,
+        points: route.points.map(point => ({
+            ...point,
+            name: point?.name || '',
+            time: point?.time || '',
+        })),
+    };
+};
+
+const normalizeVehicle = (vehicle = {}) => {
+    const fleetGroup = ['main_fleet', 'independent'].includes(vehicle.fleet_group)
+        ? vehicle.fleet_group
+        : 'main_fleet';
+
+    return {
+        ...vehicle,
+        fleet_group: fleetGroup,
+        independent_route: normalizeRoute(vehicle.independent_route),
+        assigned_passenger_ids: Array.isArray(vehicle.assigned_passenger_ids) ? vehicle.assigned_passenger_ids : [],
+    };
+};
+
+const normalizeSchedule = (schedule = {}) => {
+    const { route, ...scheduleWithoutLegacyRoute } = schedule;
+
+    return {
+        ...scheduleWithoutLegacyRoute,
+        fleet: Array.isArray(scheduleWithoutLegacyRoute.fleet)
+            ? scheduleWithoutLegacyRoute.fleet.map(normalizeVehicle)
+            : [],
+        passenger_pool: Array.isArray(scheduleWithoutLegacyRoute.passenger_pool)
+            ? scheduleWithoutLegacyRoute.passenger_pool
+            : [],
+        main_route: normalizeRoute(scheduleWithoutLegacyRoute.main_route || route),
+    };
+};
 
 // --- 常量 ---
 const STORAGE_KEY = 'roadmap_activity_data'; // 使用新的KEY以避免旧的损坏数据
@@ -30,7 +76,10 @@ export const useActivityStore = defineStore('activity', () => {
             if (jsonData) {
                 const parsed = JSON.parse(jsonData);
                 if (parsed && Array.isArray(parsed.schedules) && parsed.schedules.every(s => s.fleet && s.passenger_pool)) {
-                    state = parsed; // 数据校验通过
+                    state = {
+                        ...parsed,
+                        schedules: parsed.schedules.map(normalizeSchedule),
+                    }; // 数据校验通过并完成结构迁移
                 }
             }
         } catch (e) {
@@ -119,6 +168,7 @@ export const useActivityStore = defineStore('activity', () => {
             model_name: vehicleData.model_name,
             max_seats: vehicleData.max_seats,
             is_locked: false, // <-- 补上这个缺失的属性
+            fleet_group: 'main_fleet',
             license_plate: '',
             driver_name: '',
             driver_phone: '',
@@ -126,6 +176,7 @@ export const useActivityStore = defineStore('activity', () => {
             captain_phone: '',
             vip_tag: '',
             assigned_passenger_ids: [],
+            independent_route: createDefaultRoute(),
         };
         // 不可变更新：创建新数组
         schedule.fleet = [...schedule.fleet, newVehicle];
@@ -136,7 +187,7 @@ export const useActivityStore = defineStore('activity', () => {
         if (!schedule) return;
         
         schedule.fleet = schedule.fleet.map(v => 
-            v.vehicle_id === updatedData.vehicle_id ? { ...v, ...updatedData } : v
+            v.vehicle_id === updatedData.vehicle_id ? normalizeVehicle({ ...v, ...updatedData }) : v
         );
     };
 
@@ -269,6 +320,8 @@ export const useActivityStore = defineStore('activity', () => {
             return {
                 ...vehicle,
                 vehicle_id: newVehicleId,
+                fleet_group: vehicle.fleet_group || 'main_fleet',
+                independent_route: normalizeRoute(vehicle.independent_route),
                 assigned_passenger_ids: (vehicle.assigned_passenger_ids || [])
                     .map(passengerId => passengerIdMap.get(passengerId))
                     .filter(Boolean),
@@ -282,36 +335,6 @@ export const useActivityStore = defineStore('activity', () => {
         }));
     };
 
-    const addRoutePoint = () => {
-        const schedule = getCurrentSchedule();
-        if (!schedule) return;
-        if (!schedule.route) {
-            schedule.route = { points: [] };
-        }
-        // 在倒数第二个位置插入
-        const insertionIndex = schedule.route.points.length - 1;
-        schedule.route.points.splice(insertionIndex, 0, { name: '新的途经点', time: '' });
-    };
-
-    const removeRoutePoint = (index) => {
-        const schedule = getCurrentSchedule();
-        if (!schedule || !schedule.route || !schedule.route.points) return;
-        // 防止删除起点或终点
-        if (index > 0 && index < schedule.route.points.length - 1) {
-            schedule.route.points.splice(index, 1);
-        }
-    };
-
-    const updateRoutePoint = (index, updatedData) => {
-        const schedule = getCurrentSchedule();
-        if (!schedule || !schedule.route || !schedule.route.points) return;
-        if (schedule.route.points[index]) {
-            // 使用新对象确保响应性
-            schedule.route.points[index] = { ...schedule.route.points[index], ...updatedData };
-        }
-    };
-    
-    
     // --- 暴露 API ---
     return {
         state,
@@ -328,9 +351,6 @@ export const useActivityStore = defineStore('activity', () => {
         unassignPassenger,
         addPassenger,
         deletePassenger,
-        findAndCopyConfigs,
-        addRoutePoint,
-        removeRoutePoint,
-        updateRoutePoint
+        findAndCopyConfigs
     };
 });

@@ -45,7 +45,13 @@ const staff = [
     { name: '孙七', title_role: '随行负责人', level_tag: 2 },
 ];
 
+const fleetGroupOptions = [
+    { label: '主车队', value: 'main_fleet' },
+    { label: '独立工作车', value: 'independent' },
+];
+
 // 使用 Object.freeze 确保数据不可变，符合架构要求
 export const DEFAULT_VEHICLES = Object.freeze(vehicles);
 export const DEFAULT_LANDMARKS = Object.freeze(landmarks);
 export const DEFAULT_STAFF = Object.freeze(staff);
+export const FLEET_GROUP_OPTIONS = Object.freeze(fleetGroupOptions);

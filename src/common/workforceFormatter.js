@@ -13,6 +13,32 @@ function getPassengerName(schedule, passengerId) {
     return passenger ? passenger.name : '未知';
 }
 
+function hasValidRoute(route) {
+    return Boolean(route && Array.isArray(route.points) && route.points.some(point => point.name));
+}
+
+function formatRouteBlock(route) {
+    if (!hasValidRoute(route)) {
+        return '行程：未规划';
+    }
+
+    const validPoints = route.points.filter(point => point.name);
+    return validPoints.map((point, index) => {
+        const time = point.time || '时间待定';
+        if (index === validPoints.length - 1) {
+            return `${time} 抵达 ${point.name}`;
+        }
+        return `${time} 从 ${point.name} 出发`;
+    }).join('\n');
+}
+
+function getVehicleRoute(vehicle, schedule) {
+    if (vehicle?.fleet_group === 'independent' && hasValidRoute(vehicle.independent_route)) {
+        return vehicle.independent_route;
+    }
+    return schedule?.main_route;
+}
+
 /**
  * 格式化单台车辆的微信工单文本
  * @param {object} vehicle - 车辆对象
@@ -35,20 +61,7 @@ export function formatSingleVehicleWorkforce(vehicle, schedule) {
     const passengerNames = vehicle.assigned_passenger_ids.map(id => getPassengerName(schedule, id)).join('、') || '暂无乘客';
     const passengerBlock = `乘员：${passengerNames}`;
 
-    let routeBlock = '行程：未规划';
-    if (schedule.route && schedule.route.points && schedule.route.points.length > 0) {
-        const validPoints = schedule.route.points.filter(p => p.name);
-        if (validPoints.length > 0) {
-            routeBlock = validPoints.map((point, index) => {
-                const time = point.time || '时间待定';
-                // 终点不显示“出发”
-                if (index === validPoints.length - 1) {
-                    return `${time} 抵达 ${point.name}`;
-                }
-                return `${time} 从 ${point.name} 出发`;
-            }).join('\n');
-        }
-    }
+    const routeBlock = formatRouteBlock(getVehicleRoute(vehicle, schedule));
 
     return `${header}\n\n${vehicleBlock}\n${captainBlock}\n${driverBlock}\n${passengerBlock}\n\n${routeBlock}`;
 }
@@ -79,20 +92,7 @@ export function formatAllVehiclesWorkforce(schedule) {
         return `${vehicleBlock}\n${captainBlock}\n${driverBlock}\n${passengerBlock}`;
     }).join(`\n${separator}\n`);
 
-    let routeBlock = '行程：未规划';
-    if (schedule.route && schedule.route.points && schedule.route.points.length > 0) {
-        const validPoints = schedule.route.points.filter(p => p.name);
-        if (validPoints.length > 0) {
-            routeBlock = validPoints.map((point, index) => {
-                const time = point.time || '时间待定';
-                // 终点不显示“出发”
-                if (index === validPoints.length - 1) {
-                    return `${time} 抵达 ${point.name}`;
-                }
-                return `${time} 从 ${point.name} 出发`;
-            }).join('\n');
-        }
-    }
+    const routeBlock = formatRouteBlock(schedule.main_route);
 
     return `${header}\n${separator}\n${vehicleSections}\n${separator}\n${routeBlock}`;
 }

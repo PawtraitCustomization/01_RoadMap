@@ -25,7 +25,7 @@ const handleNextDay = () => {
 
 const handleGenerateSummary = () => {
   // TODO: 在阶段三，这里需要整合所有日期的数据
-  uni.navigateTo({
+  uni.switchTab({
     url: '/pages/summary/summary' // 跳转到总表页面
   });
 };

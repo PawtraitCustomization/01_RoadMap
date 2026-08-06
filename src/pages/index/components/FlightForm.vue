@@ -36,7 +36,7 @@ const handleTitleBlur = () => {
   const currentDate = schedule.value.date;
 
   // 只有当标题不为空且日程中包含多个日程时才执行查找
-  if (!currentTitle || activityStore.state.schedules.length <= 1) {
+  if (!currentTitle || activityStore.state.schedules.length <= 1 || currentTitle == '新的接待活动') {
     return;
   }
 

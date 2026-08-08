@@ -1,74 +1,119 @@
-
 <template>
-  <view class="summary-container">
-    <!-- 新增的工单预览面板 -->
-    <view class="workforce-preview-panel">
-      <text class="preview-content">{{ fullWorkforceText }}</text>
-    </view>
-
-    <!-- 复制按钮移动到面板下方 -->
-    <view class="action-bar">
-      <button class="primary-btn" @click="copyAllWorkforce">
-        一键复制全车行程排班表
+  <view class="summary-page">
+    <view class="header-card">
+      <view>
+        <text class="page-title">乘车大表</text>
+        <text class="page-subtitle">
+          第 {{ activityStore.currentDayNumber }} 天 | {{ currentSchedule?.date || '未选择日期' }}
+        </text>
+      </view>
+      <button class="primary-btn" @click="copyMainFleetWorkforce">
+        一键复制主车队行程表
       </button>
     </view>
 
-    <!-- 原有的车辆详情列表 -->
-    <view v-if="activityStore.currentDaySchedule" class="day-summary">
-      <h3 class="day-title">
-        第 {{ activityStore.currentDayNumber }} 天 | {{ activityStore.currentDaySchedule.date }}
-      </h3>
-
-      <view v-if="activityStore.currentDaySchedule.fleet.length > 0">
-        <view v-for="vehicle in activityStore.currentDaySchedule.fleet" :key="vehicle.vehicle_id" class="vehicle-card">
-          <view class="vehicle-header">
-            <view class="vehicle-title">
-              <text class="seq-num">{{ vehicle.seq_num }}号车</text>
-              <text class="model-name">({{ vehicle.model_name }})</text>
-              <text v-if="vehicle.vip_tag" class="vip-tag">{{ vehicle.vip_tag }}</text>
-            </view>
-            <button class="mini-btn" @click="copySingleWorkforce(vehicle)">
-              复制本车
-            </button>
+    <view v-if="currentSchedule" class="content-area">
+      <view class="section-card">
+        <view class="section-header main">
+          <view>
+            <text class="section-title">主车队总览</text>
+            <text class="section-desc">展示主车队车辆、乘员与公共行程动线</text>
           </view>
+          <text class="count-tag">{{ mainFleet.length }} 辆</text>
+        </view>
 
-          <view class="info-grid">
-            <view class="info-item">
-              <text class="label">随车负责人:</text>
-              <text class="value">{{ vehicle.captain_name || '-' }}</text>
-            </view>
-            <view class="info-item">
-              <text class="label">联系电话:</text>
-              <text class="value">{{ vehicle.captain_phone || '-' }}</text>
-            </view>
-            <view class="info-item">
-              <text class="label">司机师傅:</text>
-              <text class="value">{{ vehicle.driver_name || '-' }}</text>
-            </view>
-            <view class="info-item">
-              <text class="label">联系电话:</text>
-              <text class="value">{{ vehicle.driver_phone || '-' }}</text>
-            </view>
-          </view>
+        <view class="route-preview">
+          <text class="route-label">主车队动线</text>
+          <text class="route-text">{{ formatRoutePreview(currentSchedule.main_route) }}</text>
+        </view>
 
-          <view class="passenger-section">
-            <text class="label">本车乘员:</text>
-            <view v-if="vehicle.assigned_passenger_ids.length > 0" class="passenger-tags">
-              <text v-for="passengerId in vehicle.assigned_passenger_ids" :key="passengerId" class="passenger-tag">
-                {{ getPassengerName(activityStore.currentDaySchedule, passengerId) }}
-              </text>
+        <view v-if="mainFleet.length > 0" class="vehicle-list">
+          <view v-for="vehicle in mainFleet" :key="vehicle.vehicle_id" class="vehicle-card">
+            <view class="vehicle-header">
+              <view class="vehicle-title-wrap">
+                <text class="vehicle-title">{{ vehicle.seq_num }}号车</text>
+                <text class="vehicle-model">({{ vehicle.model_name || '车型待定' }})</text>
+                <text v-if="vehicle.vip_tag" class="vip-tag">{{ vehicle.vip_tag }}</text>
+              </view>
             </view>
-            <view v-else>
-              <text class="no-passenger">暂无乘客</text>
+
+            <view class="info-block">
+              <text class="info-line">负责人：{{ vehicle.captain_name || '未指定' }} {{ vehicle.captain_phone || '无' }}</text>
+              <text class="info-line">司机：{{ vehicle.driver_name || '未指定' }} {{ vehicle.driver_phone || '无' }}</text>
+            </view>
+
+            <view class="passenger-block">
+              <text class="block-label">乘员</text>
+              <view v-if="getPassengerNames(vehicle).length > 0" class="passenger-tags">
+                <text
+                  v-for="(name, passengerIndex) in getPassengerNames(vehicle)"
+                  :key="`${vehicle.vehicle_id}_main_${passengerIndex}`"
+                  class="passenger-tag"
+                >{{ name }}</text>
+              </view>
+              <text v-else class="empty-text">暂无乘员</text>
             </view>
           </view>
         </view>
+
+        <view v-else class="empty-state">
+          <text>暂无主车队车辆</text>
+        </view>
       </view>
-      <view v-else class="no-data">
-        <text>本日无车辆安排</text>
+
+      <view class="section-card">
+        <view class="section-header independent">
+          <view>
+            <text class="section-title">独立工作车总览</text>
+            <text class="section-desc">展示独立工作车车辆、乘员与专属行程动线</text>
+          </view>
+          <text class="count-tag">{{ independentFleet.length }} 辆</text>
+        </view>
+
+        <view v-if="independentFleet.length > 0" class="vehicle-list">
+          <view v-for="vehicle in independentFleet" :key="vehicle.vehicle_id" class="vehicle-card independent-card">
+            <view class="vehicle-header">
+              <view class="vehicle-title-wrap">
+                <text class="vehicle-title">{{ vehicle.seq_num }}号车</text>
+                <text class="vehicle-model">({{ vehicle.model_name || '车型待定' }})</text>
+                <text v-if="vehicle.vip_tag" class="vip-tag independent-tag">{{ vehicle.vip_tag }}</text>
+              </view>
+              <button class="mini-btn" @click="copyIndependentWorkforce(vehicle)">
+                复制本车行程
+              </button>
+            </view>
+
+            <view class="route-preview inner">
+              <text class="route-label">本车专属动线</text>
+              <text class="route-text">{{ formatRoutePreview(vehicle.independent_route) }}</text>
+            </view>
+
+            <view class="info-block">
+              <text class="info-line">负责人：{{ vehicle.captain_name || '未指定' }} {{ vehicle.captain_phone || '无' }}</text>
+              <text class="info-line">司机：{{ vehicle.driver_name || '未指定' }} {{ vehicle.driver_phone || '无' }}</text>
+            </view>
+
+            <view class="passenger-block">
+              <text class="block-label">乘员</text>
+              <view v-if="getPassengerNames(vehicle).length > 0" class="passenger-tags">
+                <text
+                  v-for="(name, passengerIndex) in getPassengerNames(vehicle)"
+                  :key="`${vehicle.vehicle_id}_independent_${passengerIndex}`"
+                  class="passenger-tag"
+                >{{ name }}</text>
+              </view>
+              <text v-else class="empty-text">暂无乘员</text>
+            </view>
+          </view>
+        </view>
+
+        <view v-else class="empty-state">
+          <text>暂无独立工作车</text>
+        </view>
       </view>
     </view>
-    <view v-else class="no-data">
+
+    <view v-else class="empty-state page-empty">
       <text>请先选择或创建一个日程</text>
     </view>
   </view>
@@ -76,232 +121,331 @@
 
 <script setup>
 import { computed } from 'vue';
+import { storeToRefs } from 'pinia';
 import { useActivityStore } from '../../store/activityStore.js';
-import { formatAllVehiclesWorkforce, formatSingleVehicleWorkforce } from '../../common/workforceFormatter.js';
+import {
+  formatIndependentVehicleWorkforce,
+  formatMainFleetWorkforce,
+} from '../../common/workforceFormatter.js';
 
 const activityStore = useActivityStore();
+const { currentDaySchedule: currentSchedule } = storeToRefs(activityStore);
 
-// 计算属性，用于生成并缓存总览文本
-const fullWorkforceText = computed(() => {
-  const schedule = activityStore.currentDaySchedule;
-  if (!schedule || !schedule.fleet || schedule.fleet.length === 0) {
-    return '暂无车辆安排，无法生成排班表。';
-  }
-  return formatAllVehiclesWorkforce(schedule);
+const sortedFleet = computed(() => {
+  const fleet = currentSchedule.value?.fleet || [];
+  return [...fleet].sort((a, b) => Number(a.seq_num || 0) - Number(b.seq_num || 0));
 });
 
-const getPassengerName = (schedule, passengerId) => {
-  if (!schedule || !schedule.passenger_pool) return '未知';
-  const passenger = schedule.passenger_pool.find(p => p.passenger_id === passengerId);
-  return passenger ? passenger.name : '未知';
+const mainFleet = computed(() => {
+  return sortedFleet.value.filter(vehicle => (vehicle.fleet_group || 'main_fleet') === 'main_fleet');
+});
+
+const independentFleet = computed(() => {
+  return sortedFleet.value.filter(vehicle => vehicle.fleet_group === 'independent');
+});
+
+const getPassengerNames = (vehicle) => {
+  const passengerIds = Array.isArray(vehicle.assigned_passenger_ids) ? vehicle.assigned_passenger_ids : [];
+  const passengers = currentSchedule.value?.passenger_pool || [];
+  return passengerIds.map((passengerId) => {
+    const passenger = passengers.find(item => item.passenger_id === passengerId);
+    return passenger ? passenger.name : '未知';
+  });
+};
+
+const formatRoutePreview = (route) => {
+  const points = Array.isArray(route?.points) ? route.points.filter(point => point?.name || point?.time) : [];
+  if (points.length === 0) return '未规划';
+  return points.map((point) => {
+    const time = point.time || '时间待定';
+    const name = point.name || '地点待定';
+    return `[${time}] ${name}`;
+  }).join(' -> ');
 };
 
 const copyToClipboard = (content) => {
   uni.setClipboardData({
     data: content,
     success: () => {
-      uni.showToast({
-        title: '已复制到剪贴板',
-        icon: 'success',
-        duration: 2000
-      });
+      uni.showToast({ title: '已复制到剪贴板', icon: 'success', duration: 2000 });
     },
     fail: () => {
-      uni.showToast({
-        title: '复制失败',
-        icon: 'none',
-        duration: 2000
-      });
-    }
+      uni.showToast({ title: '复制失败', icon: 'none', duration: 2000 });
+    },
   });
 };
 
-// 修改 copyAllWorkforce 以使用计算属性
-const copyAllWorkforce = () => {
-  const schedule = activityStore.currentDaySchedule;
-  if (!schedule || !schedule.fleet || schedule.fleet.length === 0) {
-    uni.showToast({ title: '没有车辆可复制', icon: 'none' });
+const copyMainFleetWorkforce = () => {
+  if (!currentSchedule.value || mainFleet.value.length === 0) {
+    uni.showToast({ title: '暂无主车队车辆', icon: 'none' });
     return;
   }
-  copyToClipboard(fullWorkforceText.value);
+  copyToClipboard(formatMainFleetWorkforce(currentSchedule.value));
 };
 
-// 修改 copySingleWorkforce 以移除多余的参数
-const copySingleWorkforce = (vehicle) => {
-  const schedule = activityStore.currentDaySchedule;
-  if (!schedule) return;
-  const formattedText = formatSingleVehicleWorkforce(vehicle, schedule);
-  copyToClipboard(formattedText);
+const copyIndependentWorkforce = (vehicle) => {
+  if (!currentSchedule.value || !vehicle) return;
+  copyToClipboard(formatIndependentVehicleWorkforce(vehicle, currentSchedule.value));
 };
 </script>
 
 <style scoped>
-.summary-container {
-  padding: 15px;
-  background-color: #F8F9FA;
+.summary-page {
   min-height: 100vh;
+  padding: 14px;
+  padding-bottom: 32px;
+  background-color: #F8F9FA;
+  box-sizing: border-box;
 }
 
-/* 新增预览面板样式 */
-.workforce-preview-panel {
+.header-card,
+.section-card,
+.vehicle-card {
   background-color: #FFFFFF;
-  border: 1px solid #E4E7ED;
-  border-radius: 8px;
-  padding: 15px;
-  margin-bottom: 20px;
-  box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+  border-radius: 10px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
 }
 
-.preview-content {
-  font-family: monospace;
-  font-size: 12px;
+.header-card {
+  padding: 16px;
+  margin-bottom: 14px;
+  border-left: 4px solid #C8102E;
+}
+
+.page-title,
+.page-subtitle,
+.section-title,
+.section-desc,
+.route-label,
+.route-text,
+.vehicle-title,
+.vehicle-model,
+.info-line,
+.block-label,
+.empty-text {
+  display: block;
+}
+
+.page-title {
+  font-size: 20px;
+  font-weight: bold;
+  color: #303133;
+}
+
+.page-subtitle {
+  margin-top: 6px;
+  font-size: 13px;
   color: #606266;
-  white-space: pre-wrap; /* 保持换行和空格 */
-  word-wrap: break-word;
-  display: block; /* 使其表现得像一个块级元素 */
-}
-
-.action-bar {
-  margin-bottom: 20px;
 }
 
 .primary-btn {
   width: 100%;
+  height: 46px;
+  line-height: 46px;
+  margin: 16px 0 0;
+  border-radius: 8px;
   background-color: #C8102E;
-  color: white;
-  font-weight: bold;
-  border-radius: 8px;
-  padding: 12px 0;
+  color: #FFFFFF;
   font-size: 16px;
-}
-.primary-btn:active {
-  background-color: #A00A24;
+  font-weight: bold;
 }
 
-.day-summary {
-  background-color: #fff;
-  border-radius: 8px;
-  padding: 15px;
-  box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+.content-area {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
 }
 
-.day-title {
+.section-card {
+  padding: 14px;
+}
+
+.section-header {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 12px;
+  margin-bottom: 12px;
+  border-bottom: 2px solid #EBEEF5;
+}
+
+.section-header.main {
+  border-bottom-color: #C8102E;
+}
+
+.section-header.independent {
+  border-bottom-color: #E6A23C;
+}
+
+.section-title {
   font-size: 18px;
   font-weight: bold;
   color: #303133;
-  padding-bottom: 10px;
-  margin-bottom: 15px;
-  border-bottom: 2px solid #C8102E;
+}
+
+.section-desc {
+  margin-top: 4px;
+  font-size: 12px;
+  color: #909399;
+  line-height: 1.4;
+}
+
+.count-tag {
+  flex-shrink: 0;
+  align-self: flex-start;
+  padding: 3px 8px;
+  border-radius: 12px;
+  background-color: #FDF6EC;
+  color: #E6A23C;
+  font-size: 12px;
+}
+
+.route-preview {
+  padding: 12px;
+  margin-bottom: 12px;
+  border-radius: 8px;
+  background-color: #F8F9FA;
+  border: 1px solid #EBEEF5;
+}
+
+.route-preview.inner {
+  margin-top: 12px;
+}
+
+.route-label {
+  margin-bottom: 6px;
+  font-size: 12px;
+  font-weight: bold;
+  color: #C8102E;
+}
+
+.route-text {
+  font-size: 13px;
+  color: #303133;
+  line-height: 1.6;
+}
+
+.vehicle-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
 }
 
 .vehicle-card {
-  background-color: #FFFFFF;
-  border-radius: 6px;
-  border: 1px solid #E4E7ED;
-  margin-bottom: 15px;
   padding: 12px;
-  transition: all 0.3s;
+  border: 1px solid #EBEEF5;
+}
+
+.independent-card {
+  border-left: 4px solid #E6A23C;
 }
 
 .vehicle-header {
   display: flex;
   justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.vehicle-title-wrap {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  padding-bottom: 10px;
-  border-bottom: 1px solid #F2F6FC;
+  gap: 6px;
 }
 
 .vehicle-title {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.seq-num {
-  font-size: 16px;
+  font-size: 17px;
   font-weight: bold;
   color: #303133;
 }
 
-.model-name {
-  font-size: 14px;
+.vehicle-model {
+  font-size: 13px;
   color: #606266;
 }
 
 .vip-tag {
-  background-color: #FDF6EC;
-  color: #E6A23C;
-  font-size: 12px;
   padding: 2px 6px;
   border-radius: 4px;
+  background-color: #FDF6EC;
+  color: #C8102E;
+  font-size: 12px;
+}
+
+.independent-tag {
+  color: #E6A23C;
 }
 
 .mini-btn {
-  background-color: #409EFF;
-  color: white;
-  font-size: 12px;
-  padding: 4px 10px;
-  border-radius: 15px;
-  line-height: 1.5;
+  flex-shrink: 0;
   margin: 0;
-}
-.mini-btn:active {
-  background-color: #337ECC;
-}
-
-.info-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 10px;
-  padding: 12px 0;
+  padding: 0 10px;
+  height: 30px;
+  line-height: 30px;
+  border-radius: 15px;
+  background-color: #C8102E;
+  color: #FFFFFF;
+  font-size: 12px;
 }
 
-.info-item {
+.info-block {
   display: flex;
   flex-direction: column;
+  gap: 6px;
+  padding: 12px 0;
+  margin-top: 10px;
+  border-top: 1px solid #F2F6FC;
+  border-bottom: 1px solid #F2F6FC;
 }
 
-.label {
-  font-size: 12px;
-  color: #909399;
-  margin-bottom: 2px;
-}
-
-.value {
+.info-line {
   font-size: 14px;
   color: #303133;
+  line-height: 1.5;
 }
 
-.passenger-section {
+.passenger-block {
   padding-top: 10px;
-  border-top: 1px solid #F2F6FC;
+}
+
+.block-label {
+  margin-bottom: 8px;
+  font-size: 12px;
+  font-weight: bold;
+  color: #909399;
 }
 
 .passenger-tags {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-  margin-top: 8px;
 }
 
 .passenger-tag {
-  background-color: #ECF5FF;
-  color: #409EFF;
   padding: 4px 8px;
   border-radius: 4px;
-  font-size: 14px;
+  background-color: #ECF5FF;
+  color: #409EFF;
+  font-size: 13px;
 }
 
-.no-passenger {
+.empty-text {
+  font-size: 13px;
   color: #909399;
-  font-size: 14px;
-  margin-top: 8px;
 }
 
-.no-data {
-  color: #909399;
+.empty-state {
+  padding: 32px 10px;
   text-align: center;
-  padding: 40px 0;
+  color: #909399;
   font-size: 14px;
+}
+
+.page-empty {
+  background-color: #FFFFFF;
+  border-radius: 10px;
 }
 </style>

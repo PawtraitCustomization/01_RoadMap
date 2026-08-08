@@ -34,6 +34,11 @@ const normalizeRoute = (route) => {
     };
 };
 
+const normalizeRoutePoint = (point = {}) => ({
+    name: point.name || '',
+    time: point.time || '',
+});
+
 const normalizeVehicle = (vehicle = {}) => {
     const fleetGroup = ['main_fleet', 'independent'].includes(vehicle.fleet_group)
         ? vehicle.fleet_group
@@ -321,7 +326,7 @@ export const useActivityStore = defineStore('activity', () => {
                 ...vehicle,
                 vehicle_id: newVehicleId,
                 fleet_group: vehicle.fleet_group || 'main_fleet',
-                independent_route: normalizeRoute(vehicle.independent_route),
+                independent_route: createDefaultRoute(),
                 assigned_passenger_ids: (vehicle.assigned_passenger_ids || [])
                     .map(passengerId => passengerIdMap.get(passengerId))
                     .filter(Boolean),
@@ -333,6 +338,54 @@ export const useActivityStore = defineStore('activity', () => {
             ...passenger,
             target_vehicle_id: passenger.target_vehicle_id ? vehicleIdMap.get(passenger.target_vehicle_id) || null : null,
         }));
+    };
+
+    const getRouteByTarget = (target = {}) => {
+        const schedule = getCurrentSchedule();
+        if (!schedule) return null;
+
+        if (target.type === 'vehicle') {
+            const vehicle = schedule.fleet.find(v => v.vehicle_id === target.vehicleId);
+            if (!vehicle) return null;
+            if (!vehicle.independent_route) {
+                vehicle.independent_route = createDefaultRoute();
+            }
+            return vehicle.independent_route;
+        }
+
+        if (!schedule.main_route) {
+            schedule.main_route = createDefaultRoute();
+        }
+        return schedule.main_route;
+    };
+
+    const addRouteNode = (target, pointData) => {
+        const route = getRouteByTarget(target);
+        if (!route) return;
+        if (!Array.isArray(route.points)) {
+            route.points = [];
+        }
+        route.points.push(normalizeRoutePoint(pointData));
+    };
+
+    const updateRouteNode = (target, index, pointData) => {
+        const route = getRouteByTarget(target);
+        if (!route || !Array.isArray(route.points) || !route.points[index]) return;
+        route.points[index] = normalizeRoutePoint(pointData);
+    };
+
+    const deleteRouteNode = (target, index) => {
+        const route = getRouteByTarget(target);
+        if (!route || !Array.isArray(route.points) || !route.points[index]) return;
+        route.points.splice(index, 1);
+    };
+
+    const moveRouteNode = (target, fromIndex, direction) => {
+        const route = getRouteByTarget(target);
+        if (!route || !Array.isArray(route.points)) return;
+        const toIndex = direction === 'up' ? fromIndex - 1 : fromIndex + 1;
+        if (fromIndex < 0 || toIndex < 0 || fromIndex >= route.points.length || toIndex >= route.points.length) return;
+        [route.points[fromIndex], route.points[toIndex]] = [route.points[toIndex], route.points[fromIndex]];
     };
 
     // --- 暴露 API ---
@@ -351,6 +404,10 @@ export const useActivityStore = defineStore('activity', () => {
         unassignPassenger,
         addPassenger,
         deletePassenger,
-        findAndCopyConfigs
+        findAndCopyConfigs,
+        addRouteNode,
+        updateRouteNode,
+        deleteRouteNode,
+        moveRouteNode
     };
 });

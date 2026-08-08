@@ -1,98 +1,94 @@
-
 // src/common/workforceFormatter.js
 
-/**
- * 根据乘客ID在日程的乘客池中查找乘客姓名
- * @param {object} schedule - 当前的日程对象
- * @param {string} passengerId - 乘客ID
- * @returns {string} - 乘客姓名
- */
 function getPassengerName(schedule, passengerId) {
-    if (!schedule || !schedule.passenger_pool) return '未知';
-    const passenger = schedule.passenger_pool.find(p => p.passenger_id === passengerId);
+    if (!schedule || !Array.isArray(schedule.passenger_pool)) return '未知';
+    const passenger = schedule.passenger_pool.find(item => item.passenger_id === passengerId);
     return passenger ? passenger.name : '未知';
 }
 
-function hasValidRoute(route) {
-    return Boolean(route && Array.isArray(route.points) && route.points.some(point => point.name));
+function formatDate(schedule) {
+    return schedule?.date || '日期待定';
 }
 
-function formatRouteBlock(route) {
-    if (!hasValidRoute(route)) {
-        return '行程：未规划';
+function getPassengerNames(vehicle, schedule) {
+    const passengerIds = Array.isArray(vehicle?.assigned_passenger_ids) ? vehicle.assigned_passenger_ids : [];
+    const names = passengerIds.map(passengerId => getPassengerName(schedule, passengerId)).filter(Boolean);
+    return names.length > 0 ? names.join('，') : '暂无乘员';
+}
+
+function formatRouteLine(route) {
+    const points = Array.isArray(route?.points) ? route.points.filter(point => point?.name || point?.time) : [];
+    if (points.length === 0) {
+        return '未规划';
     }
 
-    const validPoints = route.points.filter(point => point.name);
-    return validPoints.map((point, index) => {
+    return points.map(point => {
         const time = point.time || '时间待定';
-        if (index === validPoints.length - 1) {
-            return `${time} 抵达 ${point.name}`;
-        }
-        return `${time} 从 ${point.name} 出发`;
-    }).join('\n');
+        const name = point.name || '地点待定';
+        return `[${time}] ${name}`;
+    }).join(' -> ');
 }
 
-function getVehicleRoute(vehicle, schedule) {
-    if (vehicle?.fleet_group === 'independent' && hasValidRoute(vehicle.independent_route)) {
-        return vehicle.independent_route;
-    }
-    return schedule?.main_route;
+function formatVehicleTitle(vehicle) {
+    const tag = vehicle?.vip_tag || '未标注';
+    const model = vehicle?.model_name || '车型待定';
+    return `${vehicle?.seq_num || '-'}号车 [${tag}] (${model})`;
 }
 
-/**
- * 格式化单台车辆的微信工单文本
- * @param {object} vehicle - 车辆对象
- * @param {object} schedule - 日程对象
- * @returns {string} - 格式化后的单车工单文本
- */
-export function formatSingleVehicleWorkforce(vehicle, schedule) {
-    const title = `** ${schedule.title} **`;
-    const date = new Date(schedule.date).toLocaleDateString('zh-CN', { month: 'long', day: 'numeric' });
-    const header = `${title} (${date}) 接待用车安排`;
-
-    let vehicleBlock = `【${vehicle.seq_num}号车 | ${vehicle.model_name}】`;
-    if (vehicle.vip_tag) {
-        vehicleBlock += ` (${vehicle.vip_tag})`;
-    }
-
-    const captainBlock = `随车负责人：${vehicle.captain_name || '未指定'} | ${vehicle.captain_phone || '无'}`;
-    const driverBlock = `司机师傅：${vehicle.driver_name || '未指定'} | ${vehicle.driver_phone || '无'}`;
-
-    const passengerNames = vehicle.assigned_passenger_ids.map(id => getPassengerName(schedule, id)).join('、') || '暂无乘客';
-    const passengerBlock = `乘员：${passengerNames}`;
-
-    const routeBlock = formatRouteBlock(getVehicleRoute(vehicle, schedule));
-
-    return `${header}\n\n${vehicleBlock}\n${captainBlock}\n${driverBlock}\n${passengerBlock}\n\n${routeBlock}`;
+function formatVehicleContact(vehicle) {
+    const captainName = vehicle?.captain_name || '未指定';
+    const captainPhone = vehicle?.captain_phone || '无';
+    const driverName = vehicle?.driver_name || '未指定';
+    const driverPhone = vehicle?.driver_phone || '无';
+    return `负责人：${captainName} ${captainPhone} | 司机：${driverName} ${driverPhone}`;
 }
 
-/**
- * 格式化所有车辆的微信工单文本
- * @param {object} schedule - 日程对象
- * @returns {string} - 格式化后的全车队工单文本
- */
+function sortBySeqNum(fleet) {
+    return [...(fleet || [])].sort((a, b) => Number(a.seq_num || 0) - Number(b.seq_num || 0));
+}
+
+export function formatMainFleetWorkforce(schedule) {
+    const mainFleet = sortBySeqNum(schedule?.fleet || [])
+        .filter(vehicle => (vehicle.fleet_group || 'main_fleet') === 'main_fleet');
+    const title = schedule?.title || '未命名活动';
+    const routeLine = formatRouteLine(schedule?.main_route);
+    const vehicleBlocks = mainFleet.map(vehicle => {
+        return [
+            formatVehicleTitle(vehicle),
+            formatVehicleContact(vehicle),
+            `乘员：${getPassengerNames(vehicle, schedule)}`,
+        ].join('\n');
+    });
+
+    const header = [`【${title}】行程排班通知`, `日期：${formatDate(schedule)}`].join('\n');
+    const routeSection = ['【主车队动线】', routeLine].join('\n');
+
+    return [header, routeSection, ...vehicleBlocks].join('\n\n').trim();
+}
+
+export function formatIndependentVehicleWorkforce(vehicle, schedule) {
+    const title = schedule?.title || '未命名活动';
+    const routeLine = formatRouteLine(vehicle?.independent_route);
+
+    return [
+        `【${title}】单车专属行程通知`,
+        `日期：${formatDate(schedule)}`,
+        '',
+        formatVehicleTitle(vehicle),
+        '【本车专属动线】',
+        routeLine,
+        '',
+        formatVehicleContact(vehicle),
+        `乘员：${getPassengerNames(vehicle, schedule)}`,
+    ].join('\n').trim();
+}
+
+// 兼容旧导入命名：现在只输出主车队排班表。
 export function formatAllVehiclesWorkforce(schedule) {
-    const title = `** ${schedule.title} **`;
-    const date = new Date(schedule.date).toLocaleDateString('zh-CN', { month: 'long', day: 'numeric' });
-    const header = `${title} (${date}) 接待用车安排`;
-    const separator = `--------------------`;
+    return formatMainFleetWorkforce(schedule);
+}
 
-    const vehicleSections = schedule.fleet.map(vehicle => {
-        let vehicleBlock = `【${vehicle.seq_num}号车 | ${vehicle.model_name}】`;
-        if (vehicle.vip_tag) {
-            vehicleBlock += ` (${vehicle.vip_tag})`;
-        }
-        
-        const captainBlock = `随车负责人：${vehicle.captain_name || '未指定'} | ${vehicle.captain_phone || '无'}`;
-        const driverBlock = `司机师傅：${vehicle.driver_name || '未指定'} | ${vehicle.driver_phone || '无'}`;
-        
-        const passengerNames = vehicle.assigned_passenger_ids.map(id => getPassengerName(schedule, id)).join('、') || '暂无乘客';
-        const passengerBlock = `乘员：${passengerNames}`;
-
-        return `${vehicleBlock}\n${captainBlock}\n${driverBlock}\n${passengerBlock}`;
-    }).join(`\n${separator}\n`);
-
-    const routeBlock = formatRouteBlock(schedule.main_route);
-
-    return `${header}\n${separator}\n${vehicleSections}\n${separator}\n${routeBlock}`;
+// 兼容旧导入命名：独立车输出专属工单，主车队车辆也可输出单车摘要。
+export function formatSingleVehicleWorkforce(vehicle, schedule) {
+    return formatIndependentVehicleWorkforce(vehicle, schedule);
 }

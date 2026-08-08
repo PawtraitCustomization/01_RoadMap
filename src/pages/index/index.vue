@@ -13,6 +13,12 @@
       <FleetDispatch />
     </view>
 
+    <view class="danger-zone">
+      <button class="reset-btn" @click="handleResetAllData">
+        结束本次任务并清空数据
+      </button>
+    </view>
+
 
     <ActionBar />
   </view>
@@ -24,6 +30,23 @@ import ActionBar from './components/ActionBar.vue';
 import FlightForm from './components/FlightForm.vue';
 import PassengerPoolForm from './components/PassengerPoolForm.vue';
 import FleetDispatch from './components/FleetDispatch.vue';
+import { useActivityStore } from '../../store/activityStore.js';
+
+const activityStore = useActivityStore();
+
+const handleResetAllData = () => {
+  uni.showModal({
+    title: '提示',
+    content: '此操作将彻底清空当前录入的所有车辆、人员和日程安排，且无法恢复。是否确认清空？',
+    confirmColor: '#C8102E',
+    success: (res) => {
+      if (res.confirm) {
+        activityStore.resetAllData();
+        uni.showToast({ title: '数据已清空', icon: 'success' });
+      }
+    }
+  });
+};
 </script>
 
 <style scoped>
@@ -40,6 +63,26 @@ import FleetDispatch from './components/FleetDispatch.vue';
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
   margin-bottom: 12px;
   padding: 15px;
+}
+
+.danger-zone {
+  padding: 28px 15px 18px;
+}
+
+.reset-btn {
+  width: 100%;
+  height: 44px;
+  line-height: 44px;
+  margin: 0;
+  border: 1px solid #D8DCE6;
+  border-radius: 8px;
+  background-color: transparent;
+  color: #909399;
+  font-size: 14px;
+}
+
+.reset-btn::after {
+  border: 0;
 }
 
 

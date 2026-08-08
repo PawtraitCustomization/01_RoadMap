@@ -388,6 +388,14 @@ export const useActivityStore = defineStore('activity', () => {
         [route.points[fromIndex], route.points[toIndex]] = [route.points[toIndex], route.points[fromIndex]];
     };
 
+    const resetAllData = () => {
+        uni.clearStorageSync();
+        state.value = {
+            schedules: [createNewSchedule(getTodayDate())],
+            currentDayIndex: 0,
+        };
+    };
+
     // --- 暴露 API ---
     return {
         state,
@@ -408,6 +416,7 @@ export const useActivityStore = defineStore('activity', () => {
         addRouteNode,
         updateRouteNode,
         deleteRouteNode,
-        moveRouteNode
+        moveRouteNode,
+        resetAllData
     };
 });

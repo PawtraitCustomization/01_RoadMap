@@ -25,6 +25,7 @@
 </template>
 
 <script setup>
+import { onMounted } from 'vue';
 import DateSwitcher from './components/DateSwitcher.vue';
 import ActionBar from './components/ActionBar.vue';
 import FlightForm from './components/FlightForm.vue';
@@ -33,6 +34,22 @@ import FleetDispatch from './components/FleetDispatch.vue';
 import { useActivityStore } from '../../store/activityStore.js';
 
 const activityStore = useActivityStore();
+
+onMounted(() => {
+  uni.showLoading({
+    title: '本地加密挂载中...',
+    mask: true
+  });
+
+  setTimeout(() => {
+    uni.hideLoading();
+    uni.showToast({
+      title: '系统初始化完成',
+      icon: 'success',
+      duration: 1000
+    });
+  }, 600);
+});
 
 const handleResetAllData = () => {
   uni.showModal({

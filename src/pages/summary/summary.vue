@@ -116,6 +116,8 @@
     <view v-else class="empty-state page-empty">
       <text>请先选择或创建一个日程</text>
     </view>
+
+    <text class="system-footer">System Build v2.1.0_release | L-Charged</text>
   </view>
 </template>
 
@@ -447,5 +449,14 @@ const copyIndependentWorkforce = (vehicle) => {
 .page-empty {
   background-color: #FFFFFF;
   border-radius: 10px;
+}
+
+.system-footer {
+  display: block;
+  margin-top: 28px;
+  text-align: center;
+  font-size: 10px;
+  font-weight: normal;
+  color: #BFC2CC;
 }
 </style>

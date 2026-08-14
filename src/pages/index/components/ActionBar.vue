@@ -17,6 +17,7 @@ const handleNextDay = () => {
     content: '确定要保存当前排班并开始下一天的安排吗？',
     success: (res) => {
       if (res.confirm) {
+        uni.vibrateShort();
         activityStore.goToNextDay();
       }
     },
@@ -25,6 +26,7 @@ const handleNextDay = () => {
 
 const handleGenerateSummary = () => {
   // TODO: 在阶段三，这里需要整合所有日期的数据
+  uni.vibrateShort();
   uni.switchTab({
     url: '/pages/summary/summary' // 跳转到总表页面
   });

@@ -87,6 +87,8 @@
         </view>
       </view>
     </view>
+
+    <text class="system-footer">System Build v2.1.0_release | L-Charged</text>
   </view>
 </template>
 
@@ -210,6 +212,7 @@ const saveNode = () => {
 };
 
 const moveNode = (index, direction) => {
+  uni.vibrateShort();
   activityStore.moveRouteNode(getRouteTargetPayload(), index, direction);
 };
 
@@ -220,6 +223,7 @@ const confirmDelete = (index) => {
     confirmColor: '#C8102E',
     success: (res) => {
       if (res.confirm) {
+        uni.vibrateShort();
         activityStore.deleteRouteNode(getRouteTargetPayload(), index);
       }
     },
@@ -546,5 +550,14 @@ const confirmDelete = (index) => {
   background-color: #C8102E;
   color: #FFFFFF;
   font-weight: bold;
+}
+
+.system-footer {
+  display: block;
+  margin-top: 28px;
+  text-align: center;
+  font-size: 10px;
+  font-weight: normal;
+  color: #BFC2CC;
 }
 </style>

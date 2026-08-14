@@ -19,7 +19,7 @@
       </button>
     </view>
 
-
+    <text class="system-footer">System Build v2.1.0_release | L-Charged</text>
     <ActionBar />
   </view>
 </template>
@@ -58,6 +58,7 @@ const handleResetAllData = () => {
     confirmColor: '#C8102E',
     success: (res) => {
       if (res.confirm) {
+        uni.vibrateShort();
         activityStore.resetAllData();
         uni.showToast({ title: '数据已清空', icon: 'success' });
       }
@@ -100,6 +101,15 @@ const handleResetAllData = () => {
 
 .reset-btn::after {
   border: 0;
+}
+
+.system-footer {
+  display: block;
+  margin-top: 28px;
+  text-align: center;
+  font-size: 10px;
+  font-weight: normal;
+  color: #BFC2CC;
 }
 
 

@@ -86,6 +86,7 @@ const showVehicleLibrary = ref(false);
 const defaultVehicles = ref(DEFAULT_VEHICLES);
 
 const handleAddVehicle = (vehicleData) => {
+  uni.vibrateShort();
   activityStore.addVehicle(vehicleData);
   showVehicleLibrary.value = false;
 };
@@ -115,6 +116,7 @@ const handleDeleteVehicle = (vehicleId) => {
     content: '确定要删除这辆车及其所有排班信息吗？',
     success: (res) => {
       if (res.confirm) {
+        uni.vibrateShort();
         activityStore.deleteVehicle(vehicleId);
       }
     }
@@ -161,6 +163,7 @@ const handleRequestAssignment = (vehicleId) => {
 
   const remainingSeats = vehicle.max_seats - vehicle.assigned_passenger_ids.length;
   if (selectedPassengerIds.value.length > remainingSeats) {
+    uni.vibrateShort();
     uni.showToast({ title: `座位不足，该车仅剩 ${remainingSeats} 座`, icon: 'none' });
     return;
   }

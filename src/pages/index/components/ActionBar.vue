@@ -2,7 +2,7 @@
 <template>
   <view class="action-bar-container">
     <button class="action-btn" @click="handleNextDay">下一天</button>
-    <button class="action-btn primary" @click="handleGenerateSummary">生成当日安排</button>
+    <button class="action-btn primary" @click="handleGenerateSummary">开始编辑日程</button>
   </view>
 </template>
 
@@ -25,10 +25,9 @@ const handleNextDay = () => {
 };
 
 const handleGenerateSummary = () => {
-  // TODO: 在阶段三，这里需要整合所有日期的数据
   uni.vibrateShort();
   uni.switchTab({
-    url: '/pages/summary/summary' // 跳转到总表页面
+    url: '/pages/schedule/schedule' // 跳转到排班页面
   });
 };
 </script>

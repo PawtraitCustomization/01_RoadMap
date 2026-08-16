@@ -4,7 +4,7 @@
     <h3 class="section-title">基础信息</h3>
     
     <view class="form-item">
-      <text class="label">活动名称</text>
+      <text class="label">名称</text>
       <input class="input-field" v-model="schedule.title" placeholder="请输入活动主题" @blur="handleTitleBlur" />
     </view>
 
@@ -35,8 +35,8 @@ const handleTitleBlur = () => {
   const currentTitle = schedule.value.title;
   const currentDate = schedule.value.date;
 
-  // 只有当标题不为空且日程中包含多个日程时才执行查找
-  if (!currentTitle || activityStore.state.schedules.length <= 1 || currentTitle == '新的接待活动') {
+  // 只有当标题不为空且日程中包含多个日程时才执行查找名称（同名活动可复制数据）
+  if (!currentTitle || activityStore.state.schedules.length <= 1 || currentTitle == '名称（同名活动可复制数据）') {
     return;
   }
 

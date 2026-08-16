@@ -12,7 +12,7 @@ const createDefaultRoute = () => ({
 const createNewSchedule = (date) => ({
     date: date,
     activity_id: `act_${generateUniqueId()}`,
-    title: '新的接待活动',
+    title: '名称（同名活动可复制数据）',
     flight_info: { arrival_flight: '', arrival_time: '' },
     fleet: [],
     passenger_pool: [],

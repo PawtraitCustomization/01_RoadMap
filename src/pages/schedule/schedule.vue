@@ -73,12 +73,21 @@
 
         <view class="form-group">
           <text class="form-label">地点/内容</text>
-          <input
-            class="form-input"
-            v-model="formData.name"
-            placeholder="填写地点"
-            maxlength="40"
-          />
+          <view class="input-with-picker">
+            <input
+              class="form-input picker-input-field"
+              v-model="formData.name"
+              placeholder="填写地点"
+              maxlength="40"
+            />
+            <picker
+              mode="selector"
+              :range="landmarkNames"
+              @change="handleLandmarkChange"
+            >
+              <view class="picker-btn">选</view>
+            </picker>
+          </view>
         </view>
 
         <view class="form-actions">
@@ -96,6 +105,7 @@
 import { computed, reactive, ref, watch } from 'vue';
 import { storeToRefs } from 'pinia';
 import { useActivityStore } from '../../store/activityStore.js';
+import { DEFAULT_LANDMARKS } from '../../common/mockData.js';
 
 const activityStore = useActivityStore();
 const { currentDaySchedule } = storeToRefs(activityStore);
@@ -104,6 +114,8 @@ const selectedTargetKey = ref('main');
 const isFormVisible = ref(false);
 const editingIndex = ref(-1);
 const formData = reactive({ time: '', name: '' });
+
+const landmarkNames = computed(() => DEFAULT_LANDMARKS.map(landmark => landmark.name));
 
 const independentVehicles = computed(() => {
   const fleet = currentDaySchedule.value?.fleet || [];
@@ -191,6 +203,11 @@ const closeForm = () => {
 
 const handleTimeChange = (event) => {
   formData.time = event.detail?.value || '';
+};
+
+const handleLandmarkChange = (event) => {
+  const index = Number(event.detail?.value || 0);
+  formData.name = landmarkNames.value[index] || '';
 };
 
 const saveNode = () => {
@@ -523,6 +540,32 @@ const confirmDelete = (index) => {
 
 .picker-input {
   color: #606266;
+}
+
+.input-with-picker {
+  display: flex;
+  align-items: center;
+  width: 100%;
+}
+
+.picker-input-field {
+  flex: 1;
+  min-width: 0;
+  border-radius: 6px 0 0 6px;
+}
+
+.picker-btn {
+  width: 42px;
+  height: 44px;
+  line-height: 44px;
+  text-align: center;
+  border: 1px solid #DCDFE6;
+  border-left: 0;
+  border-radius: 0 6px 6px 0;
+  background-color: #F4F4F5;
+  color: #606266;
+  font-size: 13px;
+  box-sizing: border-box;
 }
 
 .form-actions {

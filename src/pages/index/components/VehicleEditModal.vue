@@ -27,13 +27,43 @@
 
           <view class="form-group">
             <label class="form-label">车型与车牌</label>
-            <input class="form-input" v-model="editableVehicle.model_name" placeholder="例如: 别克GL8" />
-            <input class="form-input" v-model="editableVehicle.license_plate" placeholder="例如: 京A88888" />
+            <view class="input-with-picker">
+              <input class="form-input picker-input-field" v-model="editableVehicle.model_name" placeholder="例如: 别克GL8" />
+              <picker
+                mode="selector"
+                :range="vehicleModelOptions"
+                :value="selectedVehicleModelIndex"
+                @change="handleVehicleModelChange"
+              >
+                <view class="picker-btn">选</view>
+              </picker>
+            </view>
+            <view class="input-with-picker">
+              <input class="form-input picker-input-field" v-model="editableVehicle.license_plate" placeholder="例如: 京A88888" />
+              <picker
+                mode="selector"
+                :range="currentPlateOptions"
+                :value="selectedPlateIndex"
+                @change="handlePlateChange"
+              >
+                <view :class="['picker-btn', { disabled: currentPlateOptions.length === 0 }]">选</view>
+              </picker>
+            </view>
           </view>
 
           <view class="form-group">
             <label class="form-label">司机信息</label>
-            <input class="form-input" v-model="editableVehicle.driver_name" placeholder="司机姓名" />
+            <view class="input-with-picker">
+              <input class="form-input picker-input-field" v-model="editableVehicle.driver_name" placeholder="司机姓名" />
+              <picker
+                mode="selector"
+                :range="driverNameOptions"
+                :value="selectedDriverIndex"
+                @change="handleDriverChange"
+              >
+                <view class="picker-btn">选</view>
+              </picker>
+            </view>
             <input class="form-input" type="tel" v-model="editableVehicle.driver_phone" placeholder="司机手机号" />
           </view>
 
@@ -55,7 +85,7 @@
 
 <script setup>
 import { computed, ref, watch } from 'vue';
-import { FLEET_GROUP_OPTIONS } from '../../../common/mockData.js';
+import { DEFAULT_DRIVERS, DEFAULT_VEHICLES, FLEET_GROUP_OPTIONS } from '../../../common/mockData.js';
 
 const props = defineProps({
   show: {
@@ -72,6 +102,8 @@ const emit = defineEmits(['close', 'update']);
 
 const editableVehicle = ref(null);
 const fleetGroupLabels = FLEET_GROUP_OPTIONS.map(option => option.label);
+const vehicleModelOptions = DEFAULT_VEHICLES.map(vehicle => vehicle.model_name);
+const driverNameOptions = DEFAULT_DRIVERS.map(driver => driver.name);
 
 const selectedFleetGroupIndex = computed(() => {
   const currentValue = editableVehicle.value?.fleet_group || 'main_fleet';
@@ -80,6 +112,31 @@ const selectedFleetGroupIndex = computed(() => {
 });
 
 const selectedFleetGroupLabel = computed(() => FLEET_GROUP_OPTIONS[selectedFleetGroupIndex.value]?.label || '主车队');
+
+const currentVehicleConfig = computed(() => {
+  const modelName = editableVehicle.value?.model_name || '';
+  return DEFAULT_VEHICLES.find(vehicle => vehicle.model_name === modelName) || null;
+});
+
+const currentPlateOptions = computed(() => currentVehicleConfig.value?.plates || []);
+
+const selectedVehicleModelIndex = computed(() => {
+  const modelName = editableVehicle.value?.model_name || '';
+  const index = DEFAULT_VEHICLES.findIndex(vehicle => vehicle.model_name === modelName);
+  return index >= 0 ? index : 0;
+});
+
+const selectedPlateIndex = computed(() => {
+  const plate = editableVehicle.value?.license_plate || '';
+  const index = currentPlateOptions.value.findIndex(item => item === plate);
+  return index >= 0 ? index : 0;
+});
+
+const selectedDriverIndex = computed(() => {
+  const driverName = editableVehicle.value?.driver_name || '';
+  const index = DEFAULT_DRIVERS.findIndex(driver => driver.name === driverName);
+  return index >= 0 ? index : 0;
+});
 
 watch(() => props.vehicle, (newVal) => {
   if (newVal) {
@@ -100,6 +157,33 @@ const handleFleetGroupChange = (event) => {
   if (!editableVehicle.value) return;
   const index = Number(event.detail?.value || 0);
   editableVehicle.value.fleet_group = FLEET_GROUP_OPTIONS[index]?.value || 'main_fleet';
+};
+
+const handleVehicleModelChange = (event) => {
+  if (!editableVehicle.value) return;
+  const index = Number(event.detail?.value || 0);
+  const selectedVehicle = DEFAULT_VEHICLES[index];
+  if (!selectedVehicle) return;
+
+  editableVehicle.value.model_name = selectedVehicle.model_name;
+  editableVehicle.value.max_seats = selectedVehicle.max_seats;
+  editableVehicle.value.license_plate = '';
+};
+
+const handlePlateChange = (event) => {
+  if (!editableVehicle.value || currentPlateOptions.value.length === 0) return;
+  const index = Number(event.detail?.value || 0);
+  editableVehicle.value.license_plate = currentPlateOptions.value[index] || '';
+};
+
+const handleDriverChange = (event) => {
+  if (!editableVehicle.value) return;
+  const index = Number(event.detail?.value || 0);
+  const selectedDriver = DEFAULT_DRIVERS[index];
+  if (!selectedDriver) return;
+
+  editableVehicle.value.driver_name = selectedDriver.name;
+  editableVehicle.value.driver_phone = selectedDriver.phone;
 };
 </script>
 
@@ -171,6 +255,36 @@ const handleFleetGroupChange = (event) => {
   border-radius: 4px;
   padding: 8px 12px;
   font-size: 15px;
+}
+
+.input-with-picker {
+  display: flex;
+  align-items: center;
+  width: 100%;
+}
+
+.picker-input-field {
+  flex: 1;
+  min-width: 0;
+  border-radius: 4px 0 0 4px;
+}
+
+.picker-btn {
+  width: 42px;
+  height: 38px;
+  line-height: 38px;
+  text-align: center;
+  border: 1px solid #dcdfe6;
+  border-left: 0;
+  border-radius: 0 4px 4px 0;
+  background-color: #f4f4f5;
+  color: #606266;
+  font-size: 13px;
+}
+
+.picker-btn.disabled {
+  color: #c0c4cc;
+  background-color: #f8f9fa;
 }
 
 .seq-input { flex-basis: 60px; text-align: center; }

@@ -2,7 +2,7 @@
   <view class="dispatch-container">
     <!-- 头部操作栏 -->
     <view class="header-bar">
-      <h3 class="section-title">礼宾车队编排</h3>
+      <h3 class="section-title">车队编排</h3>
       <button class="add-vehicle-btn" @click="showVehicleLibrary = true">+ 添加车辆</button>
     </view>
 

@@ -53,7 +53,7 @@ const isScheduleEdited = (schedule) => {
   if (!schedule) return false;
 
   const hasBasicInfo = Boolean(
-    (schedule.title && schedule.title !== '新的接待活动')
+    (schedule.title && schedule.title !== '名称（同名活动可复制数据）')
     || schedule.leader
     || schedule.flight_info?.arrival_flight
     || schedule.flight_info?.arrival_time

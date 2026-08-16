@@ -11,7 +11,7 @@
 ### 2.1 任务对象 (Activity)
 
 - `activity_id`：活动唯一标识（字符串）
-- `title`：活动名称（字符串）
+- `title`：名称（同名活动可复制数据）（字符串）
 - `leader`：负责人姓名（字符串）
 - `flight_info`：航班信息对象（抵达/离京航站楼、航班号、预计起降时间）
 - `fleet`：车队列表（`Array<Vehicle>`）
@@ -55,7 +55,7 @@
 ### 3.2 模块二：航班锚定与立项表单模块 (Flight Form Module)
 
 - **对应文件目录**：`/pages/index/components/FlightForm.vue`
-- **职责描述**：渲染活动名称录入表单，对时间逻辑进行校验同步。
+- **职责描述**：渲染名称（同名活动可复制数据）录入表单，对时间逻辑进行校验同步。
 
 ### 3.3 模块三：礼宾车队编排与容量控制模块 (Fleet Dispatch Module)
 

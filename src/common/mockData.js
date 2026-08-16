@@ -4,19 +4,20 @@
 
 /**
  * 默认车辆基础库
- * @type {Readonly<Array<{model_name: string, max_seats: number, driver_name: string, driver_phone: string}>>}
+ * @type {Readonly<Array<{model_name: string, max_seats: number, plates: string[]}>>}
  */
 const vehicles = [
-    { model_name: '红旗 H9', max_seats: 3 },
-    { model_name: '奔驰 400', max_seats: 3 },
-    { model_name: '别克 GL8', max_seats: 6 },
-    { model_name: '威霆', max_seats: 6 },
-    { model_name: '岚图', max_seats: 5 },
-    { model_name: '丰田考斯特', max_seats: 15 },
-    { model_name: '沃尔沃', max_seats: 3 },
-    { model_name: '奥迪', max_seats: 3 },
-    { model_name: '行李车', max_seats: 2 },
-    { model_name: '开道车', max_seats: 3 },
+    { model_name: '红旗 H9', max_seats: 3, plates: ['京A00001', '京A00002'] },
+    { model_name: '奔驰 400', max_seats: 3, plates: ['京A00003', '京A00004'] },
+    { model_name: '别克 GL8', max_seats: 6, plates: ['京A00005', '京A00006'] },
+    { model_name: '威霆', max_seats: 6, plates: ['京A00007', '京A00008'] },
+    { model_name: '岚图', max_seats: 5, plates: ['京A00009', '京A00010'] },
+    { model_name: '丰田考斯特', max_seats: 15, plates: ['京A00011', '京A00012'] },
+    { model_name: '沃尔沃', max_seats: 3, plates: ['京A00013', '京A00014'] },
+    { model_name: '奥迪', max_seats: 3, plates: ['京A00015', '京A00016'] },
+    { model_name: '行李车', max_seats: 2, plates: ['京A00017', '京A00018'] },
+    { model_name: '开道车', max_seats: 3, plates: ['京A00019', '京A00020'] },
+    { model_name: '自定义车辆', plates: [''] }
 ];
 
 /**
@@ -45,6 +46,12 @@ const staff = [
     { name: '孙七', title_role: '随行负责人', level_tag: 2 },
 ];
 
+const drivers = [
+    { name: '张师傅', phone: '13811112222' },
+    { name: '李师傅', phone: '13933334444' },
+    { name: '王师傅', phone: '13755556666' },
+];
+
 const fleetGroupOptions = [
     { label: '主车队', value: 'main_fleet' },
     { label: '独立工作车', value: 'independent' },
@@ -54,4 +61,5 @@ const fleetGroupOptions = [
 export const DEFAULT_VEHICLES = Object.freeze(vehicles);
 export const DEFAULT_LANDMARKS = Object.freeze(landmarks);
 export const DEFAULT_STAFF = Object.freeze(staff);
+export const DEFAULT_DRIVERS = Object.freeze(drivers);
 export const FLEET_GROUP_OPTIONS = Object.freeze(fleetGroupOptions);

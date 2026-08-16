@@ -8,7 +8,10 @@
         </text>
       </view>
       <button class="primary-btn" @click="copyMainFleetWorkforce">
-        一键复制主车队行程表
+        复制主车队行程-文字
+      </button>
+      <button class="poster-btn" @click="handleGeneratePoster">
+        生成主车队行程-长图
       </button>
     </view>
 
@@ -64,8 +67,8 @@
       <view class="section-card">
         <view class="section-header independent">
           <view>
-            <text class="section-title">独立工作车总览</text>
-            <text class="section-desc">展示独立工作车车辆、乘员与专属行程动线</text>
+            <text class="section-title">工作车总览</text>
+            <text class="section-desc">展示工作车车辆、乘员与专属行程动线</text>
           </view>
           <text class="count-tag">{{ independentFleet.length }} 辆</text>
         </view>
@@ -117,21 +120,33 @@
       <text>请先选择或创建一个日程</text>
     </view>
 
-    <text class="system-footer">System Build v2.1.0_release | L-Charged</text>
+    <text class="system-footer">System Build v2.2.0_release | L-Charged</text>
+    <canvas type="2d" id="posterCanvas" class="hidden-canvas"></canvas>
   </view>
 </template>
 
 <script setup>
-import { computed } from 'vue';
+import { computed, getCurrentInstance, nextTick } from 'vue';
 import { storeToRefs } from 'pinia';
 import { useActivityStore } from '../../store/activityStore.js';
 import {
   formatIndependentVehicleWorkforce,
   formatMainFleetWorkforce,
 } from '../../common/workforceFormatter.js';
+import {
+  POSTER_CONFIG,
+  calculatePosterHeight,
+  calculateVehicleCardHeight,
+  drawRoundRect,
+  drawTextWithWrap,
+  formatPosterRoutePoint,
+  getPassengerNames as getPosterPassengerNames,
+  warnIfCanvasTooTall,
+} from '../../utils/canvasHelper.js';
 
 const activityStore = useActivityStore();
 const { currentDaySchedule: currentSchedule } = storeToRefs(activityStore);
+const instance = getCurrentInstance();
 
 const sortedFleet = computed(() => {
   const fleet = currentSchedule.value?.fleet || [];
@@ -188,6 +203,269 @@ const copyMainFleetWorkforce = () => {
 const copyIndependentWorkforce = (vehicle) => {
   if (!currentSchedule.value || !vehicle) return;
   copyToClipboard(formatIndependentVehicleWorkforce(vehicle, currentSchedule.value));
+};
+
+const getPosterCanvasNode = () => {
+  return new Promise((resolve, reject) => {
+    if (!instance?.proxy) {
+      reject(new Error('页面实例未初始化，无法获取 Canvas 节点'));
+      return;
+    }
+
+    uni.createSelectorQuery()
+      .in(instance.proxy)
+      .select('#posterCanvas')
+      .fields({ node: true, size: true })
+      .exec((res) => {
+        const canvasInfo = res && res[0];
+        if (!canvasInfo || !canvasInfo.node) {
+          reject(new Error('未获取到海报 Canvas 节点'));
+          return;
+        }
+        resolve(canvasInfo.node);
+      });
+  });
+};
+
+const setCanvasFont = (ctx, size, weight = 'normal', color = POSTER_CONFIG.textColor, align = 'left') => {
+  ctx.font = `${weight} ${size}px sans-serif`;
+  ctx.fillStyle = color;
+  ctx.textAlign = align;
+  ctx.textBaseline = 'top';
+};
+
+const drawPosterHeader = (ctx, width) => {
+  ctx.fillStyle = POSTER_CONFIG.primaryColor;
+  ctx.fillRect(0, 0, width, POSTER_CONFIG.headerHeight);
+
+  setCanvasFont(ctx, 30, 'bold', '#FFFFFF', 'center');
+  ctx.textBaseline = 'middle';
+  ctx.fillText('行程计划表', width / 2, POSTER_CONFIG.headerHeight / 2);
+  ctx.textBaseline = 'top';
+};
+
+const drawPosterSubHeader = (ctx, schedule, width) => {
+  const y = POSTER_CONFIG.headerHeight + 18;
+  const now = new Date();
+  const issuedTime = [now.getHours(), now.getMinutes(), now.getSeconds()]
+    .map(item => String(item).padStart(2, '0'))
+    .join(':');
+
+  setCanvasFont(ctx, 22, 'normal', POSTER_CONFIG.textColor, 'left');
+  ctx.fillText(schedule.date || '日期待定', POSTER_CONFIG.paddingX, y);
+
+  setCanvasFont(ctx, 20, 'normal', POSTER_CONFIG.mutedColor, 'right');
+  ctx.fillText(`签发时间：${issuedTime}`, width - POSTER_CONFIG.paddingX, y + 2);
+
+  ctx.strokeStyle = POSTER_CONFIG.borderColor;
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(POSTER_CONFIG.paddingX, POSTER_CONFIG.headerHeight + POSTER_CONFIG.subHeaderHeight);
+  ctx.lineTo(width - POSTER_CONFIG.paddingX, POSTER_CONFIG.headerHeight + POSTER_CONFIG.subHeaderHeight);
+  ctx.stroke();
+};
+
+const drawPosterTimeline = (ctx, route, startY) => {
+  const points = Array.isArray(route?.points) ? route.points : [];
+  if (points.length === 0) return startY;
+
+  let y = startY;
+  const axisX = POSTER_CONFIG.paddingX + 12;
+  const textX = axisX + 38;
+  const textMaxWidth = POSTER_CONFIG.width - textX - POSTER_CONFIG.paddingX;
+
+  points.forEach((point, index) => {
+    const routePoint = formatPosterRoutePoint(point);
+    const dotY = y + 8;
+
+    if (index < points.length - 1) {
+      ctx.strokeStyle = POSTER_CONFIG.primaryColor;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(axisX, dotY + 10);
+      ctx.lineTo(axisX, dotY + 54);
+      ctx.stroke();
+    }
+
+    ctx.fillStyle = POSTER_CONFIG.primaryColor;
+    ctx.beginPath();
+    ctx.arc(axisX, dotY, 7, 0, Math.PI * 2);
+    ctx.fill();
+
+    setCanvasFont(ctx, 23, 'bold', POSTER_CONFIG.primaryColor, 'left');
+    ctx.fillText(routePoint.time, textX, y);
+
+    setCanvasFont(ctx, 23, 'normal', POSTER_CONFIG.textColor, 'left');
+    const wrapResult = drawTextWithWrap(ctx, routePoint.name, textX + 104, y, textMaxWidth - 104, {
+      lineHeight: 30,
+      maxLines: 2,
+    });
+    y += Math.max(42, wrapResult.height) + POSTER_CONFIG.timelineGap;
+  });
+
+  return y;
+};
+
+const drawPosterVehicleCard = (ctx, vehicle, schedule, y) => {
+  const cardX = POSTER_CONFIG.paddingX;
+  const cardWidth = POSTER_CONFIG.width - POSTER_CONFIG.paddingX * 2;
+  const cardHeight = calculateVehicleCardHeight(vehicle, schedule, {
+    maxTextWidth: cardWidth - POSTER_CONFIG.vehicleCardPadding * 2,
+  });
+  const innerX = cardX + POSTER_CONFIG.vehicleCardPadding;
+  const innerWidth = cardWidth - POSTER_CONFIG.vehicleCardPadding * 2;
+
+  drawRoundRect(ctx, cardX, y, cardWidth, cardHeight, POSTER_CONFIG.vehicleCardRadius, {
+    fillStyle: '#FFFFFF',
+    strokeStyle: '#DDDDDD',
+    lineWidth: 1,
+  });
+
+  const tagText = vehicle.vip_tag ? ` [${vehicle.vip_tag}]` : '';
+  setCanvasFont(ctx, 24, 'bold', POSTER_CONFIG.primaryColor, 'left');
+  ctx.fillText(`${vehicle.seq_num || '-'}号车${tagText}`, innerX, y + 16);
+
+  setCanvasFont(ctx, 20, 'normal', POSTER_CONFIG.mutedColor, 'right');
+  const vehicleMeta = `${vehicle.model_name || '车型待定'} ${vehicle.license_plate || ''}`.trim();
+  ctx.fillText(vehicleMeta || '车辆信息待定', cardX + cardWidth - POSTER_CONFIG.vehicleCardPadding, y + 18);
+
+  setCanvasFont(ctx, 21, 'normal', POSTER_CONFIG.textColor, 'left');
+  ctx.fillText(`司机：${vehicle.driver_name || '未指定'} ${vehicle.driver_phone || '无'}`, innerX, y + 54);
+  ctx.fillText(`联系人：${vehicle.captain_name || '未指定'} ${vehicle.captain_phone || '无'}`, innerX, y + 84);
+
+  setCanvasFont(ctx, 21, 'normal', POSTER_CONFIG.textColor, 'left');
+  drawTextWithWrap(ctx, `乘员：${getPosterPassengerNames(vehicle, schedule)}`, innerX, y + 114, innerWidth, {
+    lineHeight: 28,
+    maxLines: 2,
+  });
+
+  return y + cardHeight + POSTER_CONFIG.vehicleCardGap;
+};
+
+const createMainFleetPosterSchedule = (schedule) => {
+  const mainFleetOnly = Array.isArray(schedule.fleet)
+    ? schedule.fleet.filter(vehicle => (vehicle.fleet_group || 'main_fleet') === 'main_fleet')
+    : [];
+
+  return {
+    ...schedule,
+    fleet: mainFleetOnly,
+  };
+};
+
+const exportCanvasToTempFile = (canvas, width, height) => {
+  return new Promise((resolve, reject) => {
+    wx.canvasToTempFilePath({
+      canvas,
+      x: 0,
+      y: 0,
+      width,
+      height,
+      destWidth: width,
+      destHeight: height,
+      fileType: 'png',
+      quality: 1,
+      success: (res) => resolve(res.tempFilePath),
+      fail: reject,
+    });
+  });
+};
+
+const savePosterToAlbum = (tempFilePath) => {
+  return new Promise((resolve, reject) => {
+    uni.saveImageToPhotosAlbum({
+      filePath: tempFilePath,
+      success: resolve,
+      fail: (error) => {
+        const message = String(error?.errMsg || '');
+        if (!message.includes('auth') && !message.includes('authorize') && !message.includes('deny')) {
+          reject(error);
+          return;
+        }
+
+        uni.showModal({
+          title: '需要相册权限',
+          content: '请开启保存到相册权限，以便导出排班长图。',
+          confirmText: '去设置',
+          success: (modalRes) => {
+            if (!modalRes.confirm) {
+              reject(new Error('用户取消相册授权'));
+              return;
+            }
+            uni.openSetting({
+              success: (settingRes) => {
+                if (settingRes.authSetting['scope.writePhotosAlbum']) {
+                  uni.saveImageToPhotosAlbum({
+                    filePath: tempFilePath,
+                    success: resolve,
+                    fail: reject,
+                  });
+                } else {
+                  reject(new Error('用户未开启相册权限'));
+                }
+              },
+              fail: reject,
+            });
+          },
+          fail: reject,
+        });
+      },
+    });
+  });
+};
+
+const renderPoster = (ctx, canvas, schedule, posterHeight, dpr) => {
+  const width = POSTER_CONFIG.width;
+  canvas.width = width * dpr;
+  canvas.height = posterHeight * dpr;
+  ctx.scale(dpr, dpr);
+
+  ctx.fillStyle = '#FFFFFF';
+  ctx.fillRect(0, 0, width, posterHeight);
+
+  drawPosterHeader(ctx, width);
+  drawPosterSubHeader(ctx, schedule, width);
+
+  let y = POSTER_CONFIG.headerHeight + POSTER_CONFIG.subHeaderHeight + 26;
+  y = drawPosterTimeline(ctx, schedule.main_route, y) + 12;
+
+  const fleet = Array.isArray(schedule.fleet) ? [...schedule.fleet].sort((a, b) => Number(a.seq_num || 0) - Number(b.seq_num || 0)) : [];
+  fleet.forEach((vehicle) => {
+    y = drawPosterVehicleCard(ctx, vehicle, schedule, y);
+  });
+
+  setCanvasFont(ctx, 10, 'normal', POSTER_CONFIG.mutedColor, 'center');
+  ctx.fillText('System Build v2.2.0_release', width / 2, posterHeight - 26);
+};
+
+const handleGeneratePoster = async () => {
+  uni.showLoading({ title: '渲染中...', mask: true });
+  try {
+    const schedule = currentSchedule.value;
+    if (!schedule) {
+      uni.showToast({ title: '暂无可生成数据', icon: 'none' });
+      return;
+    }
+
+    await nextTick();
+    const canvas = await getPosterCanvasNode();
+    const ctx = canvas.getContext('2d');
+    const dpr = uni.getSystemInfoSync().pixelRatio || 1;
+    const posterSchedule = createMainFleetPosterSchedule(schedule);
+    const posterHeight = calculatePosterHeight(posterSchedule);
+    warnIfCanvasTooTall(posterHeight);
+
+    renderPoster(ctx, canvas, posterSchedule, posterHeight, dpr);
+
+    const tempFilePath = await exportCanvasToTempFile(canvas, POSTER_CONFIG.width, posterHeight);
+    await savePosterToAlbum(tempFilePath);
+    uni.showToast({ title: '长图已保存', icon: 'success' });
+  } catch (error) {
+    console.error('[Summary] 生成排班长图失败:', error);
+    uni.showToast({ title: '生成失败', icon: 'none' });
+  } finally {
+    uni.hideLoading();
+  }
 };
 </script>
 
@@ -449,6 +727,26 @@ const copyIndependentWorkforce = (vehicle) => {
 .page-empty {
   background-color: #FFFFFF;
   border-radius: 10px;
+}
+
+.poster-btn {
+  width: 100%;
+  height: 46px;
+  line-height: 46px;
+  margin: 22px 0 0;
+  border-radius: 8px;
+  background-color: #C8102E;
+  color: #FFFFFF;
+  font-size: 16px;
+  font-weight: bold;
+}
+
+.hidden-canvas {
+  position: fixed;
+  left: -9999px;
+  top: 0;
+  width: 750px;
+  height: 1px;
 }
 
 .system-footer {

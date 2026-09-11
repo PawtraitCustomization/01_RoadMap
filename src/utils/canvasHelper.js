@@ -189,7 +189,7 @@ export function calculateVehicleCardHeight(vehicle = {}, schedule = {}, options 
     const lineHeight = options.lineHeight || 28;
     const passengerNames = getPassengerNames(vehicle, schedule);
     const passengerLines = estimateWrappedLineCount(`乘员：${passengerNames}`, maxTextWidth, fontSize, 2);
-    return 130 + passengerLines * lineHeight;
+    return 100 + passengerLines * lineHeight;
 }
 
 export function calculatePosterHeight(schedule = {}, options = {}) {

@@ -44,7 +44,6 @@
             </view>
 
             <view class="info-block">
-              <text class="info-line">负责人：{{ vehicle.captain_name || '未指定' }} {{ vehicle.captain_phone || '无' }}</text>
               <text class="info-line">司机：{{ vehicle.driver_name || '未指定' }} {{ vehicle.driver_phone || '无' }}</text>
             </view>
 
@@ -95,7 +94,6 @@
             </view>
 
             <view class="info-block">
-              <text class="info-line">负责人：{{ vehicle.captain_name || '未指定' }} {{ vehicle.captain_phone || '无' }}</text>
               <text class="info-line">司机：{{ vehicle.driver_name || '未指定' }} {{ vehicle.driver_phone || '无' }}</text>
             </view>
 
@@ -347,10 +345,9 @@ const drawPosterVehicleCard = (ctx, vehicle, schedule, y) => {
 
   setCanvasFont(ctx, 21, 'normal', POSTER_CONFIG.textColor, 'left');
   ctx.fillText(`司机：${vehicle.driver_name || '未指定'} ${vehicle.driver_phone || '无'}`, innerX, y + 54);
-  ctx.fillText(`联系人：${vehicle.captain_name || '未指定'} ${vehicle.captain_phone || '无'}`, innerX, y + 84);
 
   setCanvasFont(ctx, 21, 'normal', POSTER_CONFIG.textColor, 'left');
-  drawTextWithWrap(ctx, `乘员：${getPosterPassengerNames(vehicle, schedule)}`, innerX, y + 114, innerWidth, {
+  drawTextWithWrap(ctx, `乘员：${getPosterPassengerNames(vehicle, schedule)}`, innerX, y + 84, innerWidth, {
     lineHeight: 28,
     maxLines: 2,
   });

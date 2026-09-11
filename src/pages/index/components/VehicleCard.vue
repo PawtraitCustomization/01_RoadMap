@@ -26,12 +26,6 @@
         <text class="grid-value phone">{{ vehicle.driver_phone || '' }}</text>
         <button v-if="vehicle.driver_phone" class="call-btn" @click.stop="$emit('make-call', vehicle.driver_phone)">呼叫</button>
       </view>
-      <view class="contact-row">
-        <text class="grid-label">联系人:</text>
-        <text class="grid-value">{{ vehicle.captain_name || '待定' }}</text>
-        <text class="grid-value phone">{{ vehicle.captain_phone || '' }}</text>
-        <button v-if="vehicle.captain_phone" class="call-btn" @click.stop="$emit('make-call', vehicle.captain_phone)">呼叫</button>
-      </view>
     </view>
 
     <view class="passenger-list-wrapper">

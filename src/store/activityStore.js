@@ -40,12 +40,16 @@ const normalizeRoutePoint = (point = {}) => ({
 });
 
 const normalizeVehicle = (vehicle = {}) => {
+    const normalizedVehicle = { ...vehicle };
+    delete normalizedVehicle.captain_name;
+    delete normalizedVehicle.captain_phone;
+
     const fleetGroup = ['main_fleet', 'independent'].includes(vehicle.fleet_group)
         ? vehicle.fleet_group
         : 'main_fleet';
 
     return {
-        ...vehicle,
+        ...normalizedVehicle,
         fleet_group: fleetGroup,
         independent_route: normalizeRoute(vehicle.independent_route),
         assigned_passenger_ids: Array.isArray(vehicle.assigned_passenger_ids) ? vehicle.assigned_passenger_ids : [],
@@ -177,8 +181,6 @@ export const useActivityStore = defineStore('activity', () => {
             license_plate: '',
             driver_name: '',
             driver_phone: '',
-            captain_name: '',
-            captain_phone: '',
             vip_tag: '',
             assigned_passenger_ids: [],
             independent_route: createDefaultRoute(),

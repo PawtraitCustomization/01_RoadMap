@@ -67,11 +67,6 @@
             <input class="form-input" type="tel" v-model="editableVehicle.driver_phone" placeholder="司机手机号" />
           </view>
 
-          <view class="form-group">
-            <label class="form-label">随车联系人</label>
-            <input class="form-input" v-model="editableVehicle.captain_name" placeholder="联系人姓名" />
-            <input class="form-input" type="tel" v-model="editableVehicle.captain_phone" placeholder="联系人手机号" />
-          </view>
         </view>
       </scroll-view>
 

@@ -29,7 +29,6 @@
 - `is_locked`：剩余座位锁定状态（布尔值，`true` 代表已满或锁定，禁止再塞入乘员）
 - `driver_name`：司机姓名（字符串）
 - `driver_phone`：司机电话（字符串）
-- `captain_name`：随车负责人姓名（字符串）
 - `assigned_passengers`：本车已绑定的乘员列表（`Array<Passenger>`）
 - `independent_route`：独立行程路线对象（仅当该车脱离主车队作为独立工作车时生效，存放该车专属的时间轴数据）
 

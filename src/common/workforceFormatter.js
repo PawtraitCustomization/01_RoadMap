@@ -36,11 +36,9 @@ function formatVehicleTitle(vehicle) {
 }
 
 function formatVehicleContact(vehicle) {
-    const captainName = vehicle?.captain_name || '未指定';
-    const captainPhone = vehicle?.captain_phone || '无';
     const driverName = vehicle?.driver_name || '未指定';
     const driverPhone = vehicle?.driver_phone || '无';
-    return `负责人：${captainName} ${captainPhone} | 司机：${driverName} ${driverPhone}`;
+    return `司机：${driverName} ${driverPhone}`;
 }
 
 function sortBySeqNum(fleet) {

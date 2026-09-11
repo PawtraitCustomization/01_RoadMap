@@ -32,7 +32,7 @@ function formatRouteLine(route) {
 function formatVehicleTitle(vehicle) {
     const tag = vehicle?.vip_tag || '未标注';
     const model = vehicle?.model_name || '车型待定';
-    return `${vehicle?.seq_num || '-'}号车 [${tag}] (${model})`;
+    return `${vehicle?.seq_num ?? '-'}号车 [${tag}] (${model})`;
 }
 
 function formatVehicleContact(vehicle) {

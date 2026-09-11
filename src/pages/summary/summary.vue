@@ -83,9 +83,14 @@
                 <text class="vehicle-model">({{ vehicle.model_name || '车型待定' }})</text>
                 <text v-if="vehicle.vip_tag" class="vip-tag independent-tag">{{ vehicle.vip_tag }}</text>
               </view>
-              <button class="mini-btn" @click="copyIndependentWorkforce(vehicle)">
-                复制本车行程
-              </button>
+              <view class="vehicle-actions">
+                <button class="mini-btn" @click="copyIndependentWorkforce(vehicle)">
+                  复制本车行程
+                </button>
+                <button class="mini-btn" @click="handleGenerateIndependentPoster(vehicle)">
+                  生成本车行程长图
+                </button>
+              </view>
             </view>
 
             <view class="route-preview inner">
@@ -248,13 +253,13 @@ const setCanvasFont = (ctx, size, weight = 'normal', color = POSTER_CONFIG.textC
   ctx.textBaseline = 'top';
 };
 
-const drawPosterHeader = (ctx, width) => {
+const drawPosterHeader = (ctx, width, title = '行程计划表') => {
   ctx.fillStyle = POSTER_CONFIG.primaryColor;
   ctx.fillRect(0, 0, width, POSTER_CONFIG.headerHeight);
 
   setCanvasFont(ctx, 30, 'bold', '#FFFFFF', 'center');
   ctx.textBaseline = 'middle';
-  ctx.fillText('行程计划表', width / 2, POSTER_CONFIG.headerHeight / 2);
+  ctx.fillText(title, width / 2, POSTER_CONFIG.headerHeight / 2);
   ctx.textBaseline = 'top';
 };
 
@@ -337,7 +342,7 @@ const drawPosterVehicleCard = (ctx, vehicle, schedule, y) => {
 
   const tagText = vehicle.vip_tag ? ` [${vehicle.vip_tag}]` : '';
   setCanvasFont(ctx, 24, 'bold', POSTER_CONFIG.primaryColor, 'left');
-  ctx.fillText(`${vehicle.seq_num || '-'}号车${tagText}`, innerX, y + 16);
+  ctx.fillText(`${vehicle.seq_num ?? '-'}号车${tagText}`, innerX, y + 16);
 
   setCanvasFont(ctx, 20, 'normal', POSTER_CONFIG.mutedColor, 'right');
   const vehicleMeta = `${vehicle.model_name || '车型待定'} ${vehicle.license_plate || ''}`.trim();
@@ -365,6 +370,13 @@ const createMainFleetPosterSchedule = (schedule) => {
     fleet: mainFleetOnly,
   };
 };
+
+const createIndependentVehiclePosterSchedule = (schedule, vehicle) => ({
+  ...schedule,
+  poster_title: `${vehicle.seq_num ?? '-'}号工作车行程表`,
+  main_route: vehicle.independent_route,
+  fleet: [vehicle],
+});
 
 const exportCanvasToTempFile = (canvas, width, height) => {
   return new Promise((resolve, reject) => {
@@ -436,7 +448,7 @@ const renderPoster = (ctx, canvas, schedule, posterHeight, dpr) => {
   ctx.fillStyle = '#FFFFFF';
   ctx.fillRect(0, 0, width, posterHeight);
 
-  drawPosterHeader(ctx, width);
+  drawPosterHeader(ctx, width, schedule.poster_title);
   drawPosterSubHeader(ctx, schedule, width);
 
   let y = POSTER_CONFIG.headerHeight + POSTER_CONFIG.subHeaderHeight + 26;
@@ -451,11 +463,10 @@ const renderPoster = (ctx, canvas, schedule, posterHeight, dpr) => {
   ctx.fillText('System Build v2.2.0_release', width / 2, posterHeight - 26);
 };
 
-const handleGeneratePoster = async () => {
+const generateAndSavePoster = async (posterSchedule, errorContext) => {
   uni.showLoading({ title: '渲染中...', mask: true });
   try {
-    const schedule = currentSchedule.value;
-    if (!schedule) {
+    if (!posterSchedule) {
       uni.showToast({ title: '暂无可生成数据', icon: 'none' });
       return;
     }
@@ -464,7 +475,6 @@ const handleGeneratePoster = async () => {
     const canvas = await getPosterCanvasNode();
     const ctx = canvas.getContext('2d');
     const dpr = uni.getSystemInfoSync().pixelRatio || 1;
-    const posterSchedule = createMainFleetPosterSchedule(schedule);
     const posterHeight = calculatePosterHeight(posterSchedule);
     warnIfCanvasTooTall(posterHeight);
 
@@ -474,11 +484,24 @@ const handleGeneratePoster = async () => {
     await savePosterToAlbum(tempFilePath);
     uni.showToast({ title: '长图已保存', icon: 'success' });
   } catch (error) {
-    console.error('[Summary] 生成排班长图失败:', error);
+    console.error(`[Summary] 生成${errorContext}行程长图失败:`, error);
     uni.showToast({ title: '生成失败', icon: 'none' });
   } finally {
     uni.hideLoading();
   }
+};
+
+const handleGeneratePoster = () => {
+  const schedule = currentSchedule.value;
+  return generateAndSavePoster(schedule ? createMainFleetPosterSchedule(schedule) : null, '主车队');
+};
+
+const handleGenerateIndependentPoster = (vehicle) => {
+  const schedule = currentSchedule.value;
+  const posterSchedule = schedule && vehicle
+    ? createIndependentVehiclePosterSchedule(schedule, vehicle)
+    : null;
+  return generateAndSavePoster(posterSchedule, '工作车');
 };
 </script>
 
@@ -682,6 +705,14 @@ const handleGeneratePoster = async () => {
   background-color: #C8102E;
   color: #FFFFFF;
   font-size: 12px;
+}
+
+.vehicle-actions {
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
 }
 
 .info-block {

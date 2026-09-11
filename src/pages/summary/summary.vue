@@ -13,6 +13,9 @@
       <button class="poster-btn" @click="handleGeneratePoster">
         生成主车队行程-长图
       </button>
+      <button class="poster-btn" @click="copyLicensePlates">
+        一键导出车牌号
+      </button>
     </view>
 
     <view v-if="currentSchedule" class="content-area">
@@ -203,6 +206,19 @@ const copyMainFleetWorkforce = () => {
 const copyIndependentWorkforce = (vehicle) => {
   if (!currentSchedule.value || !vehicle) return;
   copyToClipboard(formatIndependentVehicleWorkforce(vehicle, currentSchedule.value));
+};
+
+const copyLicensePlates = () => {
+  const licensePlates = sortedFleet.value
+    .map(vehicle => vehicle.license_plate?.trim())
+    .filter(Boolean);
+
+  if (licensePlates.length === 0) {
+    uni.showToast({ title: '暂无车牌号', icon: 'none' });
+    return;
+  }
+
+  copyToClipboard(licensePlates.join(','));
 };
 
 const getPosterCanvasNode = () => {

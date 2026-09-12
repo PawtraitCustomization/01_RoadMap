@@ -145,6 +145,7 @@ import {
   calculateVehicleCardHeight,
   drawRoundRect,
   drawTextWithWrap,
+  estimateWrappedLineCount,
   formatPosterRoutePoint,
   getPassengerNames as getPosterPassengerNames,
   warnIfCanvasTooTall,
@@ -328,11 +329,23 @@ const drawPosterTimeline = (ctx, route, startY) => {
 const drawPosterVehicleCard = (ctx, vehicle, schedule, y) => {
   const cardX = POSTER_CONFIG.paddingX;
   const cardWidth = POSTER_CONFIG.width - POSTER_CONFIG.paddingX * 2;
-  const cardHeight = calculateVehicleCardHeight(vehicle, schedule, {
-    maxTextWidth: cardWidth - POSTER_CONFIG.vehicleCardPadding * 2,
-  });
   const innerX = cardX + POSTER_CONFIG.vehicleCardPadding;
   const innerWidth = cardWidth - POSTER_CONFIG.vehicleCardPadding * 2;
+  const middleX = innerX
+    + POSTER_CONFIG.vehicleNumberColumnWidth
+    + POSTER_CONFIG.vehicleColumnGap;
+  const middleWidth = innerWidth
+    - POSTER_CONFIG.vehicleNumberColumnWidth
+    - POSTER_CONFIG.vehicleMetaColumnWidth
+    - POSTER_CONFIG.vehicleColumnGap * 3
+    - POSTER_CONFIG.vehicleDividerWidth;
+  const dividerX = middleX + middleWidth + POSTER_CONFIG.vehicleColumnGap;
+  const metaX = dividerX
+    + POSTER_CONFIG.vehicleDividerWidth
+    + POSTER_CONFIG.vehicleColumnGap;
+  const cardHeight = calculateVehicleCardHeight(vehicle, schedule, {
+    maxTextWidth: middleWidth,
+  });
 
   drawRoundRect(ctx, cardX, y, cardWidth, cardHeight, POSTER_CONFIG.vehicleCardRadius, {
     fillStyle: '#FFFFFF',
@@ -340,21 +353,55 @@ const drawPosterVehicleCard = (ctx, vehicle, schedule, y) => {
     lineWidth: 1,
   });
 
-  const tagText = vehicle.vip_tag ? ` [${vehicle.vip_tag}]` : '';
-  setCanvasFont(ctx, 24, 'bold', POSTER_CONFIG.primaryColor, 'left');
-  ctx.fillText(`${vehicle.seq_num ?? '-'}号车${tagText}`, innerX, y + 16);
+  const centerY = y + cardHeight / 2;
 
-  setCanvasFont(ctx, 20, 'normal', POSTER_CONFIG.mutedColor, 'right');
-  const vehicleMeta = `${vehicle.model_name || '车型待定'} ${vehicle.license_plate || ''}`.trim();
-  ctx.fillText(vehicleMeta || '车辆信息待定', cardX + cardWidth - POSTER_CONFIG.vehicleCardPadding, y + 18);
+  setCanvasFont(ctx, 32, 'bold', POSTER_CONFIG.primaryColor, 'center');
+  ctx.textBaseline = 'middle';
+  ctx.fillText(
+    `${vehicle.seq_num ?? '-'}号车`,
+    innerX + POSTER_CONFIG.vehicleNumberColumnWidth / 2,
+    centerY,
+  );
+  ctx.textBaseline = 'top';
 
-  setCanvasFont(ctx, 21, 'normal', POSTER_CONFIG.textColor, 'left');
-  ctx.fillText(`司机：${vehicle.driver_name || '未指定'} ${vehicle.driver_phone || '无'}`, innerX, y + 54);
+  const passengerText = `乘员：${getPosterPassengerNames(vehicle, schedule)}`;
+  const passengerLineCount = estimateWrappedLineCount(passengerText, middleWidth, 28, 3);
+  const middleLineHeight = 36;
+  const middleGap = 10;
+  const middleContentHeight = middleLineHeight + middleGap + passengerLineCount * middleLineHeight;
+  const middleY = y + (cardHeight - middleContentHeight) / 2;
 
-  setCanvasFont(ctx, 21, 'normal', POSTER_CONFIG.textColor, 'left');
-  drawTextWithWrap(ctx, `乘员：${getPosterPassengerNames(vehicle, schedule)}`, innerX, y + 84, innerWidth, {
-    lineHeight: 28,
-    maxLines: 2,
+  setCanvasFont(ctx, 28, 'bold', POSTER_CONFIG.textColor, 'left');
+  drawTextWithWrap(ctx, `司机：${vehicle.driver_name || '未指定'}`, middleX, middleY, middleWidth, {
+    lineHeight: middleLineHeight,
+    maxLines: 1,
+  });
+  setCanvasFont(ctx, 28, 'normal', POSTER_CONFIG.textColor, 'left');
+  drawTextWithWrap(ctx, passengerText, middleX, middleY + middleLineHeight + middleGap, middleWidth, {
+    lineHeight: middleLineHeight,
+    maxLines: 3,
+  });
+
+  ctx.strokeStyle = '#000000';
+  ctx.lineWidth = POSTER_CONFIG.vehicleDividerWidth;
+  ctx.beginPath();
+  ctx.moveTo(dividerX, y + 18);
+  ctx.lineTo(dividerX, y + cardHeight - 18);
+  ctx.stroke();
+
+  const metaCenterX = metaX + POSTER_CONFIG.vehicleMetaColumnWidth / 2;
+  const metaLineHeight = 34;
+  const metaGap = 12;
+  const metaY = centerY - (metaLineHeight * 2 + metaGap) / 2;
+  setCanvasFont(ctx, 26, 'bold', POSTER_CONFIG.textColor, 'center');
+  drawTextWithWrap(ctx, vehicle.model_name || '车型待定', metaCenterX, metaY, POSTER_CONFIG.vehicleMetaColumnWidth, {
+    lineHeight: metaLineHeight,
+    maxLines: 1,
+  });
+  setCanvasFont(ctx, 26, 'normal', POSTER_CONFIG.textColor, 'center');
+  drawTextWithWrap(ctx, vehicle.license_plate || '车牌待定', metaCenterX, metaY + metaLineHeight + metaGap, POSTER_CONFIG.vehicleMetaColumnWidth, {
+    lineHeight: metaLineHeight,
+    maxLines: 1,
   });
 
   return y + cardHeight + POSTER_CONFIG.vehicleCardGap;

@@ -10,6 +10,10 @@ export const POSTER_CONFIG = Object.freeze({
     vehicleCardGap: 18,
     vehicleCardPadding: 18,
     vehicleCardRadius: 10,
+    vehicleNumberColumnWidth: 112,
+    vehicleMetaColumnWidth: 160,
+    vehicleColumnGap: 16,
+    vehicleDividerWidth: 2,
     maxCanvasHeight: 4000,
     primaryColor: '#C8102E',
     textColor: '#333333',
@@ -184,12 +188,16 @@ export function calculateTimelineHeight(route = {}, options = {}) {
 }
 
 export function calculateVehicleCardHeight(vehicle = {}, schedule = {}, options = {}) {
-    const maxTextWidth = options.maxTextWidth || 620;
-    const fontSize = options.fontSize || 22;
-    const lineHeight = options.lineHeight || 28;
+    const maxTextWidth = options.maxTextWidth || 320;
+    const fontSize = options.fontSize || 28;
+    const lineHeight = options.lineHeight || 36;
+    const verticalPadding = options.verticalPadding || 22;
+    const contentGap = options.contentGap || 10;
+    const minHeight = options.minHeight || 132;
     const passengerNames = getPassengerNames(vehicle, schedule);
-    const passengerLines = estimateWrappedLineCount(`乘员：${passengerNames}`, maxTextWidth, fontSize, 2);
-    return 100 + passengerLines * lineHeight;
+    const passengerLines = estimateWrappedLineCount(`乘员：${passengerNames}`, maxTextWidth, fontSize, 3);
+    const contentHeight = lineHeight + contentGap + passengerLines * lineHeight;
+    return Math.max(minHeight, verticalPadding * 2 + contentHeight);
 }
 
 export function calculatePosterHeight(schedule = {}, options = {}) {
@@ -199,8 +207,15 @@ export function calculatePosterHeight(schedule = {}, options = {}) {
         maxTextWidth: config.width - config.paddingX * 2 - 90,
     });
     const vehicleCardsHeight = fleet.reduce((total, vehicle) => {
+        const cardWidth = config.width - config.paddingX * 2;
+        const innerWidth = cardWidth - config.vehicleCardPadding * 2;
+        const middleTextWidth = innerWidth
+            - config.vehicleNumberColumnWidth
+            - config.vehicleMetaColumnWidth
+            - config.vehicleColumnGap * 3
+            - config.vehicleDividerWidth;
         return total + calculateVehicleCardHeight(vehicle, schedule, {
-            maxTextWidth: config.width - config.paddingX * 2 - config.vehicleCardPadding * 2,
+            maxTextWidth: middleTextWidth,
         }) + config.vehicleCardGap;
     }, 0);
 

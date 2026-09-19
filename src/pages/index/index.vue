@@ -19,7 +19,7 @@
       </button>
     </view>
 
-    <text class="system-footer">System Build v2.3.2_release | L-Charged</text>
+    <text class="system-footer">System Build v3.0_release | L-Charged</text>
     <ActionBar />
   </view>
 </template>
@@ -34,22 +34,6 @@ import FleetDispatch from './components/FleetDispatch.vue';
 import { useActivityStore } from '../../store/activityStore.js';
 
 const activityStore = useActivityStore();
-
-onMounted(() => {
-  uni.showLoading({
-    title: '本地加密挂载中...',
-    mask: true
-  });
-
-  setTimeout(() => {
-    uni.hideLoading();
-    uni.showToast({
-      title: '系统初始化完成',
-      icon: 'success',
-      duration: 1000
-    });
-  }, 600);
-});
 
 const handleResetAllData = () => {
   uni.showModal({

@@ -59,7 +59,11 @@ const isScheduleEdited = (schedule) => {
     || schedule.flight_info?.arrival_time
     || schedule.flight_info?.terminal
   );
-  const hasFleetOrPassengers = Boolean(schedule.fleet?.length || schedule.passenger_pool?.length);
+  const hasFleetPassengersOrReporting = Boolean(
+    schedule.fleet?.length
+    || schedule.passenger_pool?.length
+    || schedule.reporting_events?.length
+  );
   const routePoints = schedule.main_route?.points || [];
   const hasCustomRoute = routePoints.some((point, index) => {
     const defaultName = index === 0 ? '出发地' : index === routePoints.length - 1 ? '目的地' : '新的途经点';
@@ -70,7 +74,7 @@ const isScheduleEdited = (schedule) => {
     );
   });
 
-  return hasBasicInfo || hasFleetOrPassengers || hasCustomRoute;
+  return hasBasicInfo || hasFleetPassengersOrReporting || hasCustomRoute;
 };
 
 const getDisplayDayNumber = (date) => {

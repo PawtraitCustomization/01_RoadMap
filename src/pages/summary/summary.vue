@@ -14,7 +14,7 @@
         生成主车队行程-长图
       </button>
       <button class="poster-btn" @click="copyLicensePlates">
-        一键导出车牌号
+        复制调度车辆车牌
       </button>
     </view>
 
@@ -126,7 +126,7 @@
       <text>请先选择或创建一个日程</text>
     </view>
 
-    <text class="system-footer">System Build v2.2.0_release | L-Charged</text>
+    <text class="system-footer">System Build v3.0_release | L-Charged</text>
     <canvas type="2d" id="posterCanvas" class="hidden-canvas"></canvas>
   </view>
 </template>

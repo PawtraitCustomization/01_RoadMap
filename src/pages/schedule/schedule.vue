@@ -97,7 +97,7 @@
       </view>
     </view>
 
-    <text class="system-footer">System Build v2.2.0_release | L-Charged</text>
+    <text class="system-footer">System Build v3.0_release | L-Charged</text>
   </view>
 </template>
 

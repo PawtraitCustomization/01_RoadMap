@@ -64,6 +64,27 @@
       @close="isEditModalVisible = false"
       @update="handleUpdateVehicle"
     />
+
+    <view class="modal-container" v-if="showReportingEventSelector">
+      <view class="modal-content">
+        <h4 class="modal-title">加入报送场次</h4>
+        <text class="modal-desc">请选择这辆新车参加的报送场次</text>
+        <checkbox-group @change="handleReportingEventSelectionChange">
+          <label v-for="event in reportingEvents" :key="event.reporting_event_id" class="event-check-row">
+            <checkbox
+              :value="event.reporting_event_id"
+              :checked="selectedReportingEventIds.includes(event.reporting_event_id)"
+              color="#C8102E"
+            />
+            <text>{{ event.name }}</text>
+          </label>
+        </checkbox-group>
+        <view class="modal-actions dual">
+          <button class="action-button cancel-btn" @click="closeReportingEventSelector">暂不加入</button>
+          <button class="action-button confirm-btn" @click="confirmReportingEventSelection">确认</button>
+        </view>
+      </view>
+    </view>
   </view>
 </template>
 
@@ -83,11 +104,35 @@ const fleet = computed(() => schedule.value?.fleet || []);
 // --- 车辆库弹窗 ---
 const showVehicleLibrary = ref(false);
 const defaultVehicles = ref(DEFAULT_VEHICLES);
+const showReportingEventSelector = ref(false);
+const pendingNewVehicleId = ref('');
+const selectedReportingEventIds = ref([]);
+const reportingEvents = computed(() => schedule.value?.reporting_events || []);
 
 const handleAddVehicle = (vehicleData) => {
   uni.vibrateShort();
-  activityStore.addVehicle(vehicleData);
+  const vehicleId = activityStore.addVehicle(vehicleData);
   showVehicleLibrary.value = false;
+  if (vehicleId && reportingEvents.value.length > 0) {
+    pendingNewVehicleId.value = vehicleId;
+    selectedReportingEventIds.value = reportingEvents.value.map(event => event.reporting_event_id);
+    showReportingEventSelector.value = true;
+  }
+};
+
+const handleReportingEventSelectionChange = (event) => {
+  selectedReportingEventIds.value = event.detail?.value || [];
+};
+
+const closeReportingEventSelector = () => {
+  showReportingEventSelector.value = false;
+  pendingNewVehicleId.value = '';
+  selectedReportingEventIds.value = [];
+};
+
+const confirmReportingEventSelection = () => {
+  activityStore.addVehicleToReportingEvents(pendingNewVehicleId.value, selectedReportingEventIds.value);
+  closeReportingEventSelector();
 };
 
 // --- 编辑车辆弹窗 ---
@@ -103,7 +148,11 @@ const handleEditVehicle = (vehicleId) => {
 };
 
 const handleUpdateVehicle = (updatedVehicle) => {
-  activityStore.updateVehicle(updatedVehicle);
+  const result = activityStore.updateVehicle(updatedVehicle);
+  if (!result?.success) {
+    uni.showToast({ title: result?.message || '车辆信息保存失败', icon: 'none', duration: 2500 });
+    return;
+  }
   isEditModalVisible.value = false;
   editingVehicle.value = null;
 };
@@ -279,6 +328,22 @@ const handleRequestAssignment = (vehicleId) => {
   text-align: center;
   margin-bottom: 15px;
 }
+.modal-desc {
+  display: block;
+  margin-bottom: 12px;
+  text-align: center;
+  color: #909399;
+  font-size: 13px;
+}
+.event-check-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  border-bottom: 1px solid #f2f6fc;
+  font-size: 14px;
+  color: #303133;
+}
 .library-scroll {
   height: 250px;
   border-top: 1px solid #eee;
@@ -297,6 +362,7 @@ const handleRequestAssignment = (vehicleId) => {
   justify-content: center;
   margin-top: 15px;
 }
+.modal-actions.dual { gap: 12px; }
 .action-button {
   flex: 1;
   padding: 8px;
@@ -307,5 +373,10 @@ const handleRequestAssignment = (vehicleId) => {
   background-color: #f0f2f5;
   color: #606266;
   border: 1px solid #dcdfe6;
+}
+.confirm-btn {
+  background-color: #C8102E;
+  color: #FFFFFF;
+  border: 1px solid #C8102E;
 }
 </style>

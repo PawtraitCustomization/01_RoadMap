@@ -23,7 +23,7 @@
 		{
 			"path": "pages/placeholder/placeholder",
 			"style": {
-				"navigationBarTitleText": "功能预留"
+				"navigationBarTitleText": "报送统计"
 			}
 		}
 	],
@@ -47,7 +47,7 @@
 			},
 			{
 				"pagePath": "pages/placeholder/placeholder",
-				"text": "功能预留"
+				"text": "报送统计"
 			}
 		]
 	},

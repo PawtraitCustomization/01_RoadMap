@@ -203,9 +203,11 @@
 
 <script setup>
 import { computed, reactive, ref, watch } from 'vue';
+import { onShareAppMessage } from '@dcloudio/uni-app';
 import { storeToRefs } from 'pinia';
 import { useActivityStore } from '../../store/activityStore.js';
 import { getVehicleRemark } from '../../common/vehicleFormatter.js';
+import { createShareAppMessage } from '../../common/shareConfig.js';
 import {
   WORK_MEAL_FIELDS,
   formatVehicleReport,
@@ -217,6 +219,8 @@ import {
 
 const activityStore = useActivityStore();
 const { currentDaySchedule: schedule, supportVehiclePool } = storeToRefs(activityStore);
+
+onShareAppMessage(() => createShareAppMessage());
 
 const selectedEventId = ref('');
 const showEventForm = ref(false);

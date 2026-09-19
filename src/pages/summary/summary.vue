@@ -133,9 +133,11 @@
 
 <script setup>
 import { computed, getCurrentInstance, nextTick } from 'vue';
+import { onShareAppMessage } from '@dcloudio/uni-app';
 import { storeToRefs } from 'pinia';
 import { useActivityStore } from '../../store/activityStore.js';
 import { getVehicleRemark } from '../../common/vehicleFormatter.js';
+import { createShareAppMessage } from '../../common/shareConfig.js';
 import {
   formatIndependentVehicleWorkforce,
   formatMainFleetWorkforce,
@@ -155,6 +157,8 @@ import {
 const activityStore = useActivityStore();
 const { currentDaySchedule: currentSchedule } = storeToRefs(activityStore);
 const instance = getCurrentInstance();
+
+onShareAppMessage(() => createShareAppMessage());
 
 const sortedFleet = computed(() => {
   const fleet = currentSchedule.value?.fleet || [];

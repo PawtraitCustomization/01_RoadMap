@@ -25,15 +25,18 @@
 </template>
 
 <script setup>
-import { onMounted } from 'vue';
+import { onShareAppMessage } from '@dcloudio/uni-app';
 import DateSwitcher from './components/DateSwitcher.vue';
 import ActionBar from './components/ActionBar.vue';
 import FlightForm from './components/FlightForm.vue';
 import PassengerPoolForm from './components/PassengerPoolForm.vue';
 import FleetDispatch from './components/FleetDispatch.vue';
 import { useActivityStore } from '../../store/activityStore.js';
+import { createShareAppMessage } from '../../common/shareConfig.js';
 
 const activityStore = useActivityStore();
+
+onShareAppMessage(() => createShareAppMessage());
 
 const handleResetAllData = () => {
   uni.showModal({

@@ -103,13 +103,17 @@
 
 <script setup>
 import { computed, reactive, ref, watch } from 'vue';
+import { onShareAppMessage } from '@dcloudio/uni-app';
 import { storeToRefs } from 'pinia';
 import { useActivityStore } from '../../store/activityStore.js';
 import { DEFAULT_LANDMARKS } from '../../common/mockData.js';
 import { getVehicleRemark } from '../../common/vehicleFormatter.js';
+import { createShareAppMessage } from '../../common/shareConfig.js';
 
 const activityStore = useActivityStore();
 const { currentDaySchedule } = storeToRefs(activityStore);
+
+onShareAppMessage(() => createShareAppMessage());
 
 const selectedTargetKey = ref('main');
 const isFormVisible = ref(false);

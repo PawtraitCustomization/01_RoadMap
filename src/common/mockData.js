@@ -16,7 +16,7 @@ const vehicles = [
     { model_name: '沃尔沃', max_seats: 3, plates: ['京A00013', '京A00014'] },
     { model_name: '奥迪', max_seats: 3, plates: ['京A00015', '京A00016'] },
     { model_name: '行李车', max_seats: 2, plates: ['京A00017', '京A00018'] },
-    { model_name: '开道车', max_seats: 3, plates: ['京A00019', '京A00020'] },
+    { model_name: '开道车', max_seats: 2, plates: ['京A00019', '京A00020'] },
     { model_name: '自定义车辆', plates: [''] }
 ];
 

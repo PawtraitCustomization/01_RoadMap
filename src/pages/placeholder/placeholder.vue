@@ -64,7 +64,7 @@
           <button class="secondary-btn" @click="openSupportForm('add')">添加车辆</button>
           <button class="secondary-btn" @click="openVehicleSelector">调整参与车辆</button>
           <button class="secondary-btn" @click="showPoolManager = true">管理常用车辆库</button>
-          <button class="primary-btn" @click="copyVehicleReport">复制车辆报送</button>
+          <button class="primary-btn" @click="copyVehicleReport">复制活动车牌</button>
         </view>
       </view>
 

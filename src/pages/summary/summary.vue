@@ -14,7 +14,7 @@
         生成主车队行程-长图
       </button>
       <button class="poster-btn" @click="copyLicensePlates">
-        复制调度车辆车牌
+        复制主车队车牌
       </button>
     </view>
 

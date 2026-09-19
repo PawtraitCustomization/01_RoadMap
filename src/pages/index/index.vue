@@ -19,7 +19,7 @@
       </button>
     </view>
 
-    <text class="system-footer">System Build v2.2.0_release | L-Charged</text>
+    <text class="system-footer">System Build v2.3.2_release | L-Charged</text>
     <ActionBar />
   </view>
 </template>

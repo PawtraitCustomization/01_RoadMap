@@ -9,11 +9,14 @@
     <!-- 车辆卡片列表 -->
     <view class="vehicle-list">
       <vehicle-card 
-        v-for="vehicle in sortedFleet" 
+        v-for="(vehicle, index) in fleet"
         :key="vehicle.vehicle_id"
         :vehicle="vehicle"
         :passengers="schedule.passenger_pool"
+        :can-move-up="index > 0"
+        :can-move-down="index < fleet.length - 1"
         @edit-vehicle="handleEditVehicle"
+        @move-vehicle="handleMoveVehicle"
         @delete-vehicle="handleDeleteVehicle"
 
         @make-call="handleMakeCall"
@@ -75,11 +78,7 @@ import VehicleEditModal from './VehicleEditModal.vue';
 const activityStore = useActivityStore();
 const { currentDaySchedule: schedule } = storeToRefs(activityStore);
 
-// 排序车队
-const sortedFleet = computed(() => {
-  if (!schedule.value.fleet) return [];
-  return [...schedule.value.fleet].sort((a, b) => a.seq_num - b.seq_num);
-});
+const fleet = computed(() => schedule.value?.fleet || []);
 
 // --- 车辆库弹窗 ---
 const showVehicleLibrary = ref(false);
@@ -121,6 +120,11 @@ const handleDeleteVehicle = (vehicleId) => {
       }
     }
   });
+};
+
+const handleMoveVehicle = (vehicleId, direction) => {
+  uni.vibrateShort();
+  activityStore.moveVehicle(vehicleId, direction);
 };
 
 const handleMakeCall = (phone) => {

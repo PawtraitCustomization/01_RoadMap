@@ -57,9 +57,25 @@ const fleetGroupOptions = [
     { label: '独立工作车', value: 'independent' },
 ];
 
+const vehicleRemarks = [
+    '警车',
+    '开道车',
+    '主车',
+    '外方1车',
+    '外方2车',
+    '外方3车',
+    '业务1车',
+    '业务2车',
+    '业务3车',
+    '礼宾1车',
+    '礼宾2车',
+    '行李车',
+];
+
 // 使用 Object.freeze 确保数据不可变，符合架构要求
 export const DEFAULT_VEHICLES = Object.freeze(vehicles);
 export const DEFAULT_LANDMARKS = Object.freeze(landmarks);
 export const DEFAULT_STAFF = Object.freeze(staff);
 export const DEFAULT_DRIVERS = Object.freeze(drivers);
 export const FLEET_GROUP_OPTIONS = Object.freeze(fleetGroupOptions);
+export const DEFAULT_VEHICLE_REMARKS = Object.freeze(vehicleRemarks);

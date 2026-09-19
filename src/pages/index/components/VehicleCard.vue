@@ -2,8 +2,7 @@
   <view class="vehicle-card">
     <view class="card-header">
       <view class="card-title">
-        <text class="seq-num">{{ vehicle.seq_num }}</text>
-        <text>号车</text>
+        <text class="vehicle-remark">{{ vehicle.vehicle_remark || '车辆' }}</text>
         <text v-if="vehicle.vip_tag" class="vip-tag">（{{ vehicle.vip_tag }}）</text>
         <text class="group-tag">{{ fleetGroupText }}</text>
       </view>
@@ -51,7 +50,8 @@
 
     <view class="card-footer">
       <button class="footer-btn edit-btn" @click.stop="$emit('edit-vehicle', vehicle.vehicle_id)">编辑信息</button>
-
+      <button class="footer-btn move-btn" :disabled="!canMoveUp" @click.stop="$emit('move-vehicle', vehicle.vehicle_id, 'up')">上移</button>
+      <button class="footer-btn move-btn" :disabled="!canMoveDown" @click.stop="$emit('move-vehicle', vehicle.vehicle_id, 'down')">下移</button>
       <button class="footer-btn delete-btn" @click.stop="$emit('delete-vehicle', vehicle.vehicle_id)">删除车辆</button>
     </view>
   </view>
@@ -68,10 +68,18 @@ const props = defineProps({
   passengers: {
     type: Array,
     required: true
+  },
+  canMoveUp: {
+    type: Boolean,
+    default: true
+  },
+  canMoveDown: {
+    type: Boolean,
+    default: true
   }
 });
 
-defineEmits(['make-call', 'unassign-passenger', 'request-assignment', 'edit-vehicle', 'toggle-lock', 'delete-vehicle']);
+defineEmits(['make-call', 'unassign-passenger', 'request-assignment', 'edit-vehicle', 'move-vehicle', 'toggle-lock', 'delete-vehicle']);
 
 const getPassengerName = (passengerId) => {
   const passenger = props.passengers.find(p => p.passenger_id === passengerId);
@@ -120,7 +128,7 @@ const capacityStatus = computed(() => {
   font-size: 16px;
   font-weight: bold;
 }
-.seq-num {
+.vehicle-remark {
   font-size: 20px;
   color: #303133;
 }
@@ -265,6 +273,16 @@ const capacityStatus = computed(() => {
   background-color: #fff;
   color: #409eff;
   border: 1px solid #b3d8ff;
+}
+.move-btn {
+  background-color: #F4F4F5;
+  color: #606266;
+  border: 1px solid #DCDFE6;
+}
+.move-btn[disabled] {
+  color: #C0C4CC;
+  background-color: #F5F7FA;
+  border-color: #EBEEF5;
 }
 .delete-btn {
   background-color: #fef0f0;

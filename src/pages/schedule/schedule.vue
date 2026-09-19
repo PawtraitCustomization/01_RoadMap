@@ -106,6 +106,7 @@ import { computed, reactive, ref, watch } from 'vue';
 import { storeToRefs } from 'pinia';
 import { useActivityStore } from '../../store/activityStore.js';
 import { DEFAULT_LANDMARKS } from '../../common/mockData.js';
+import { getVehicleRemark } from '../../common/vehicleFormatter.js';
 
 const activityStore = useActivityStore();
 const { currentDaySchedule } = storeToRefs(activityStore);
@@ -120,15 +121,14 @@ const landmarkNames = computed(() => DEFAULT_LANDMARKS.map(landmark => landmark.
 const independentVehicles = computed(() => {
   const fleet = currentDaySchedule.value?.fleet || [];
   return fleet
-    .filter(vehicle => vehicle.fleet_group === 'independent')
-    .sort((a, b) => a.seq_num - b.seq_num);
+    .filter(vehicle => vehicle.fleet_group === 'independent');
 });
 
 const scheduleTargets = computed(() => [
   { key: 'main', label: '主车队', type: 'main' },
   ...independentVehicles.value.map(vehicle => ({
     key: vehicle.vehicle_id,
-    label: `${vehicle.seq_num}号车(工作车)`,
+    label: `${getVehicleRemark(vehicle)}(工作车)`,
     type: 'vehicle',
     vehicleId: vehicle.vehicle_id,
   })),

@@ -1,4 +1,5 @@
 // src/common/workforceFormatter.js
+import { getVehicleRemark } from './vehicleFormatter.js';
 
 function getPassengerName(schedule, passengerId) {
     if (!schedule || !Array.isArray(schedule.passenger_pool)) return '未知';
@@ -32,7 +33,7 @@ function formatRouteLine(route) {
 function formatVehicleTitle(vehicle) {
     const tag = vehicle?.vip_tag || '未标注';
     const model = vehicle?.model_name || '车型待定';
-    return `${vehicle?.seq_num ?? '-'}号车 [${tag}] (${model})`;
+    return `${getVehicleRemark(vehicle)} [${tag}] (${model})`;
 }
 
 function formatVehicleContact(vehicle) {
@@ -41,12 +42,8 @@ function formatVehicleContact(vehicle) {
     return `司机：${driverName} ${driverPhone}`;
 }
 
-function sortBySeqNum(fleet) {
-    return [...(fleet || [])].sort((a, b) => Number(a.seq_num || 0) - Number(b.seq_num || 0));
-}
-
 export function formatMainFleetWorkforce(schedule) {
-    const mainFleet = sortBySeqNum(schedule?.fleet || [])
+    const mainFleet = [...(schedule?.fleet || [])]
         .filter(vehicle => (vehicle.fleet_group || 'main_fleet') === 'main_fleet');
     const title = schedule?.title || '未命名活动';
     const routeLine = formatRouteLine(schedule?.main_route);

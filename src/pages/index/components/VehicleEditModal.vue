@@ -6,10 +6,22 @@
       <scroll-view scroll-y="true" class="form-scroll-view">
         <view class="form">
           <view class="form-group">
-            <label class="form-label">车辆序号</label>
-            <view class="input-group">
-              <input class="form-input seq-input" type="number" v-model.number="editableVehicle.seq_num" />
-              <text class="input-adornment">号车</text>
+            <label class="form-label">车辆备注</label>
+            <view class="input-with-picker">
+              <input
+                class="form-input picker-input-field"
+                v-model="editableVehicle.vehicle_remark"
+                placeholder="可手动填写，如：1号车"
+                maxlength="20"
+              />
+              <picker
+                mode="selector"
+                :range="vehicleRemarkOptions"
+                :value="selectedVehicleRemarkIndex"
+                @change="handleVehicleRemarkChange"
+              >
+                <view class="picker-btn">选</view>
+              </picker>
             </view>
           </view>
 
@@ -80,7 +92,12 @@
 
 <script setup>
 import { computed, ref, watch } from 'vue';
-import { DEFAULT_DRIVERS, DEFAULT_VEHICLES, FLEET_GROUP_OPTIONS } from '../../../common/mockData.js';
+import {
+  DEFAULT_DRIVERS,
+  DEFAULT_VEHICLES,
+  DEFAULT_VEHICLE_REMARKS,
+  FLEET_GROUP_OPTIONS,
+} from '../../../common/mockData.js';
 
 const props = defineProps({
   show: {
@@ -99,6 +116,13 @@ const editableVehicle = ref(null);
 const fleetGroupLabels = FLEET_GROUP_OPTIONS.map(option => option.label);
 const vehicleModelOptions = DEFAULT_VEHICLES.map(vehicle => vehicle.model_name);
 const driverNameOptions = DEFAULT_DRIVERS.map(driver => driver.name);
+const vehicleRemarkOptions = [...DEFAULT_VEHICLE_REMARKS];
+
+const selectedVehicleRemarkIndex = computed(() => {
+  const remark = editableVehicle.value?.vehicle_remark || '';
+  const index = vehicleRemarkOptions.findIndex(option => option === remark);
+  return index >= 0 ? index : 0;
+});
 
 const selectedFleetGroupIndex = computed(() => {
   const currentValue = editableVehicle.value?.fleet_group || 'main_fleet';
@@ -144,8 +168,20 @@ watch(() => props.vehicle, (newVal) => {
 
 const handleSave = () => {
   if (editableVehicle.value) {
+    const vehicleRemark = String(editableVehicle.value.vehicle_remark || '').trim();
+    if (!vehicleRemark) {
+      uni.showToast({ title: '请填写车辆备注', icon: 'none' });
+      return;
+    }
+    editableVehicle.value.vehicle_remark = vehicleRemark;
     emit('update', editableVehicle.value);
   }
+};
+
+const handleVehicleRemarkChange = (event) => {
+  if (!editableVehicle.value) return;
+  const index = Number(event.detail?.value || 0);
+  editableVehicle.value.vehicle_remark = vehicleRemarkOptions[index] || '';
 };
 
 const handleFleetGroupChange = (event) => {
@@ -238,12 +274,6 @@ const handleDriverChange = (event) => {
   font-weight: bold;
 }
 
-.input-group {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
 .form-input {
   background-color: #f8f9fa;
   border: 1px solid #dcdfe6;
@@ -282,8 +312,6 @@ const handleDriverChange = (event) => {
   background-color: #f8f9fa;
 }
 
-.seq-input { flex-basis: 60px; text-align: center; }
-.input-adornment { color: #303133; }
 .tag-input { flex: 1; }
 .picker-value { color: #303133; }
 

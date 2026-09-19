@@ -19,6 +19,12 @@
 			"style": {
 				"navigationBarTitleText": "乘车总表"
 			}
+		},
+		{
+			"path": "pages/placeholder/placeholder",
+			"style": {
+				"navigationBarTitleText": "功能预留"
+			}
 		}
 	],
 	"tabBar": {
@@ -38,6 +44,10 @@
 			{
 				"pagePath": "pages/summary/summary",
 				"text": "乘车大表"
+			},
+			{
+				"pagePath": "pages/placeholder/placeholder",
+				"text": "功能预留"
 			}
 		]
 	},

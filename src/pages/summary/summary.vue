@@ -37,7 +37,7 @@
           <view v-for="vehicle in mainFleet" :key="vehicle.vehicle_id" class="vehicle-card">
             <view class="vehicle-header">
               <view class="vehicle-title-wrap">
-                <text class="vehicle-title">{{ vehicle.seq_num }}号车</text>
+                <text class="vehicle-title">{{ getVehicleRemark(vehicle) }}</text>
                 <text class="vehicle-model">({{ vehicle.model_name || '车型待定' }})</text>
                 <text v-if="vehicle.vip_tag" class="vip-tag">{{ vehicle.vip_tag }}</text>
               </view>
@@ -79,7 +79,7 @@
           <view v-for="vehicle in independentFleet" :key="vehicle.vehicle_id" class="vehicle-card independent-card">
             <view class="vehicle-header">
               <view class="vehicle-title-wrap">
-                <text class="vehicle-title">{{ vehicle.seq_num }}号车</text>
+                <text class="vehicle-title">{{ getVehicleRemark(vehicle) }}</text>
                 <text class="vehicle-model">({{ vehicle.model_name || '车型待定' }})</text>
                 <text v-if="vehicle.vip_tag" class="vip-tag independent-tag">{{ vehicle.vip_tag }}</text>
               </view>
@@ -135,6 +135,7 @@
 import { computed, getCurrentInstance, nextTick } from 'vue';
 import { storeToRefs } from 'pinia';
 import { useActivityStore } from '../../store/activityStore.js';
+import { getVehicleRemark } from '../../common/vehicleFormatter.js';
 import {
   formatIndependentVehicleWorkforce,
   formatMainFleetWorkforce,
@@ -157,7 +158,7 @@ const instance = getCurrentInstance();
 
 const sortedFleet = computed(() => {
   const fleet = currentSchedule.value?.fleet || [];
-  return [...fleet].sort((a, b) => Number(a.seq_num || 0) - Number(b.seq_num || 0));
+  return [...fleet];
 });
 
 const mainFleet = computed(() => {
@@ -355,12 +356,17 @@ const drawPosterVehicleCard = (ctx, vehicle, schedule, y) => {
 
   const centerY = y + cardHeight / 2;
 
-  setCanvasFont(ctx, 32, 'bold', POSTER_CONFIG.primaryColor, 'center');
-  ctx.textBaseline = 'middle';
-  ctx.fillText(
-    `${vehicle.seq_num ?? '-'}号车`,
+  setCanvasFont(ctx, 28, 'bold', POSTER_CONFIG.primaryColor, 'center');
+  const remarkLineHeight = 34;
+  const remarkLines = estimateWrappedLineCount(getVehicleRemark(vehicle), POSTER_CONFIG.vehicleNumberColumnWidth, 28, 2);
+  const remarkY = centerY - (remarkLines * remarkLineHeight) / 2;
+  drawTextWithWrap(
+    ctx,
+    getVehicleRemark(vehicle),
     innerX + POSTER_CONFIG.vehicleNumberColumnWidth / 2,
-    centerY,
+    remarkY,
+    POSTER_CONFIG.vehicleNumberColumnWidth,
+    { lineHeight: remarkLineHeight, maxLines: 2 },
   );
   ctx.textBaseline = 'top';
 
@@ -420,7 +426,7 @@ const createMainFleetPosterSchedule = (schedule) => {
 
 const createIndependentVehiclePosterSchedule = (schedule, vehicle) => ({
   ...schedule,
-  poster_title: `${vehicle.seq_num ?? '-'}号工作车行程表`,
+  poster_title: `${getVehicleRemark(vehicle)}行程表`,
   main_route: vehicle.independent_route,
   fleet: [vehicle],
 });
@@ -501,7 +507,7 @@ const renderPoster = (ctx, canvas, schedule, posterHeight, dpr) => {
   let y = POSTER_CONFIG.headerHeight + POSTER_CONFIG.subHeaderHeight + 26;
   y = drawPosterTimeline(ctx, schedule.main_route, y) + 12;
 
-  const fleet = Array.isArray(schedule.fleet) ? [...schedule.fleet].sort((a, b) => Number(a.seq_num || 0) - Number(b.seq_num || 0)) : [];
+  const fleet = Array.isArray(schedule.fleet) ? [...schedule.fleet] : [];
   fleet.forEach((vehicle) => {
     y = drawPosterVehicleCard(ctx, vehicle, schedule, y);
   });

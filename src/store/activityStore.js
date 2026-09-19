@@ -1,6 +1,7 @@
 // store/activityStore.js
 import { defineStore } from 'pinia';
 import { ref, computed, watch } from 'vue';
+import { getVehicleRemark } from '../common/vehicleFormatter.js';
 
 // --- 辅助函数 ---
 const generateUniqueId = (prefix = 'id') => `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).substr(2, 9)}`;
@@ -43,6 +44,7 @@ const normalizeVehicle = (vehicle = {}) => {
     const normalizedVehicle = { ...vehicle };
     delete normalizedVehicle.captain_name;
     delete normalizedVehicle.captain_phone;
+    delete normalizedVehicle.seq_num;
 
     const fleetGroup = ['main_fleet', 'independent'].includes(vehicle.fleet_group)
         ? vehicle.fleet_group
@@ -50,6 +52,7 @@ const normalizeVehicle = (vehicle = {}) => {
 
     return {
         ...normalizedVehicle,
+        vehicle_remark: getVehicleRemark(vehicle),
         fleet_group: fleetGroup,
         independent_route: normalizeRoute(vehicle.independent_route),
         assigned_passenger_ids: Array.isArray(vehicle.assigned_passenger_ids) ? vehicle.assigned_passenger_ids : [],
@@ -58,12 +61,18 @@ const normalizeVehicle = (vehicle = {}) => {
 
 const normalizeSchedule = (schedule = {}) => {
     const { route, ...scheduleWithoutLegacyRoute } = schedule;
+    const sourceFleet = Array.isArray(scheduleWithoutLegacyRoute.fleet)
+        ? [...scheduleWithoutLegacyRoute.fleet]
+        : [];
+
+    // 旧数据曾用 seq_num 控制显示顺序；迁移时保留用户原来的视觉顺序。
+    if (sourceFleet.length > 0 && sourceFleet.every(vehicle => vehicle.seq_num !== undefined)) {
+        sourceFleet.sort((a, b) => Number(a.seq_num || 0) - Number(b.seq_num || 0));
+    }
 
     return {
         ...scheduleWithoutLegacyRoute,
-        fleet: Array.isArray(scheduleWithoutLegacyRoute.fleet)
-            ? scheduleWithoutLegacyRoute.fleet.map(normalizeVehicle)
-            : [],
+        fleet: sourceFleet.map(normalizeVehicle),
         passenger_pool: Array.isArray(scheduleWithoutLegacyRoute.passenger_pool)
             ? scheduleWithoutLegacyRoute.passenger_pool
             : [],
@@ -173,7 +182,7 @@ export const useActivityStore = defineStore('activity', () => {
 
         const newVehicle = {
             vehicle_id: `vh_${generateUniqueId()}`,
-            seq_num: (schedule.fleet.length || 0) + 1,
+            vehicle_remark: `${(schedule.fleet.length || 0) + 1}号车`,
             model_name: vehicleData.model_name,
             max_seats: vehicleData.max_seats,
             is_locked: false, // <-- 补上这个缺失的属性
@@ -215,6 +224,19 @@ export const useActivityStore = defineStore('activity', () => {
         
         // 过滤车辆
         schedule.fleet = schedule.fleet.filter(v => v.vehicle_id !== vehicleId);
+    };
+
+    const moveVehicle = (vehicleId, direction) => {
+        const schedule = getCurrentSchedule();
+        if (!schedule || !Array.isArray(schedule.fleet)) return;
+
+        const fromIndex = schedule.fleet.findIndex(vehicle => vehicle.vehicle_id === vehicleId);
+        const toIndex = direction === 'up' ? fromIndex - 1 : fromIndex + 1;
+        if (fromIndex < 0 || toIndex < 0 || toIndex >= schedule.fleet.length) return;
+
+        const reorderedFleet = [...schedule.fleet];
+        [reorderedFleet[fromIndex], reorderedFleet[toIndex]] = [reorderedFleet[toIndex], reorderedFleet[fromIndex]];
+        schedule.fleet = reorderedFleet;
     };
 
     const assignPassengerToVehicle = (passengerId, vehicleId) => {
@@ -410,6 +432,7 @@ export const useActivityStore = defineStore('activity', () => {
         addVehicle,
         updateVehicle,
         deleteVehicle,
+        moveVehicle,
         assignPassengerToVehicle,
         unassignPassenger,
         addPassenger,
